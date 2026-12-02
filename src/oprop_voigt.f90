@@ -2798,147 +2798,147 @@ BLOCK DATA Isotop
 !    !
 !    !     MOLECULAR MASSES FOR EACH ISOTOPE
 !    !
-data (smass(1,i),i=1,7),                                                &
+data (smass(1,i),i=1,7)                                                 &
 !   H2O:    161,   181,   171,   162,   182,   172,   262
       & / 18.01, 20.01, 19.01, 19.02, 21.02, 20.02, 20.02/
-data (smass(2,i),i=1,12),                                               &
+data (smass(2,i),i=1,12)                                                &
 !   CO2:    626,   636,   628,   627,   638,   637,   828,   827,   727
       & / 43.99, 44.99, 45.99, 44.99, 47.00, 46.00, 48.00, 47.00, 46.00,&
 !   CO2:    838,   837,   737
       &  49.00, 48.00, 47.00/
-data (smass(3,i),i=1,5),                                                &
+data (smass(3,i),i=1,5)                                                 &
 !   O3:    666,   668,   686,   667,   676
       & / 47.98, 49.99, 49.99, 48.99, 48.99/
-data (smass(4,i),i=1,5),                                                &
+data (smass(4,i),i=1,5)                                                 &
 !   N2O:    446,   456,   546,   448,   447
       & / 44.00, 45.00, 45.00, 46.01, 45.01/
-data (smass(5,i),i=1,6),                                                &
+data (smass(5,i),i=1,6)                                                 &
 !   CO:     26,    36,    28,    27,    38,    37
       & / 27.99, 29.00, 30.00, 29.00, 31.00, 30.00/
-data (smass(6,i),i=1,4),                                                &
+data (smass(6,i),i=1,4)                                                 &
 !   CH4:    211,   311,   212,   312
       & / 16.03, 17.03, 17.04, 18.04/
-data (smass(7,i),i=1,3),                                                &
+data (smass(7,i),i=1,3)                                                 &
 !   O2:     66,    68,    67
       & / 31.99, 33.99, 32.99/
-data (smass(8,i),i=1,3),                                                &
+data (smass(8,i),i=1,3)                                                 &
 !   NO:     46,    56,    48
       & / 30.00, 31.00, 32.00/
-data (smass(9,i),i=1,4),                                                &
+data (smass(9,i),i=1,4)                                                 &
 !   SO2:    626,   646,   636,   628
       & / 63.96, 65.96, 64.96, 65.97/
-data (smass(10,i),i=1,3),                                               &
+data (smass(10,i),i=1,3)                                                &
 !   NO2:    646,   656,   648
       & / 45.99, 46.99, 48.00/
-data (smass(11,i),i=1,2),                                               &
+data (smass(11,i),i=1,2)                                                &
 !   NH3:   4111,  5111
       & / 17.03, 18.02/
-data (smass(12,i),i=1,2),                                               &
+data (smass(12,i),i=1,2)                                                &
 !   HNO3:    146,   156
       & / 63.00, 63.99/
-data (smass(13,i),i=1,3),                                               &
+data (smass(13,i),i=1,3)                                                &
 !   OH:     61,    81,    62
       & / 17.00, 19.01, 18.01/
-data (smass(14,i),i=1,2),                                               &
+data (smass(14,i),i=1,2)                                                &
 !   HF:     19,    29
       & / 20.01, 21.01/
-data (smass(15,i),i=1,4),                                               &
+data (smass(15,i),i=1,4)                                                &
 !   HCl:     15,    17,    25,    27
       & / 35.98, 37.97, 36.98, 38.98/
-data (smass(16,i),i=1,4),                                               &
+data (smass(16,i),i=1,4)                                                &
 !   HBr:     19,    11,    29,    21
       & / 79.93, 81.92, 80.93, 82.93/
-data (smass(17,i),i=1,2),                                               &
+data (smass(17,i),i=1,2)                                                &
 !   HI:     17,    27
       & /127.91,128.92/
-data (smass(18,i),i=1,2),                                               &
+data (smass(18,i),i=1,2)                                                &
 !   ClO:     56,    76
       & / 50.96, 52.96/
-data (smass(19,i),i=1,6),                                               &
+data (smass(19,i),i=1,6)                                                &
 !   OCS:    622,   624,   632,   623,   822,   634
       & / 59.97, 61.96, 60.97, 60.97, 61.97, 62.97/
-data (smass(20,i),i=1,3),                                               &
+data (smass(20,i),i=1,3)                                                &
 !   H2CO:    126,   136,   128
       & / 30.01, 31.01, 32.01/
-data (smass(21,i),i=1,2),                                               &
+data (smass(21,i),i=1,2)                                                &
 !   HOCl:    165,   167
       & / 51.97, 53.97/
-data (smass(22,i),i=1,2),                                               &
+data (smass(22,i),i=1,2)                                                &
 !   N2:     44,    45
       & / 28.01, 29.00/
-data (smass(23,i),i=1,3),                                               &
+data (smass(23,i),i=1,3)                                                &
 !   HCN:    124,   134,   125
       & / 27.01, 28.01, 28.01/
-data (smass(24,i),i=1,2),                                               &
+data (smass(24,i),i=1,2)                                                &
 !   CH3Cl:    215,   217
       & / 49.99, 51.99/
-data (smass(25,i),i=1,1),                                               &
+data (smass(25,i),i=1,1)                                                &
 !   H2O2:   1661
       & / 34.01/
-data (smass(26,i),i=1,3),                                               &
+data (smass(26,i),i=1,3)                                                &
 !   C2H2:   1221,  1231,  1222
       & / 26.02, 27.02, 27.02/
-data (smass(27,i),i=1,2),                                               &
+data (smass(27,i),i=1,2)                                                &
 !   C2H6:   1221,  1231
       & / 30.05, 31.05/
-data (smass(28,i),i=1,1),                                               &
+data (smass(28,i),i=1,1)                                                &
 !   PH3:   1111
       & / 34.00/
-data (smass(29,i),i=1,2),                                               &
+data (smass(29,i),i=1,2)                                                &
 !   COF2:    269,   369
       & / 65.99, 67.00/
-data (smass(30,i),i=1,1),                                               &
+data (smass(30,i),i=1,1)                                                &
 !   SF6:     29
       & /145.96/
-data (smass(31,i),i=1,3),                                               &
+data (smass(31,i),i=1,3)                                                &
 !   H2S:    121,   141,   131
       & / 33.99, 35.98, 34.99/
-data (smass(32,i),i=1,2),                                               &
+data (smass(32,i),i=1,2)                                                &
 !   HCOOH:    126,   136
       & / 46.01, 47.01/
-data (smass(33,i),i=1,1),                                               &
+data (smass(33,i),i=1,1)                                                &
 !   HO2:    166
    & / 33.00/
-data (smass(34,i),i=1,1),                                               &
+data (smass(34,i),i=1,1)                                                &
 !   O:      6
       & / 15.99/
-data (smass(35,i),i=1,2),                                               &
+data (smass(35,i),i=1,2)                                                &
 !   ClONO2:   5646,  7646
       & / 96.96, 98.95/
-data (smass(36,i),i=1,1),                                               &
+data (smass(36,i),i=1,1)                                                &
 !   NO+:     46
       & / 30.00/
-data (smass(37,i),i=1,2),                                               &
+data (smass(37,i),i=1,2)                                                &
 !   HOBr:    169,   161
       & / 95.92, 97.92/
-data (smass(38,i),i=1,2),                                               &
+data (smass(38,i),i=1,2)                                                &
 !   C2H4:    221,   231
       & / 28.03, 29.03/
-data (smass(39,i),i=1,1),                                               &
+data (smass(39,i),i=1,1)                                                &
 !   CH3OH:   2161
       & / 32.03/
-data (smass(40,i),i=1,2),                                               &
+data (smass(40,i),i=1,2)                                                &
 !   CH3Br:    219,   211
       & / 93.94, 95.94/
-data (smass(41,i),i=1,1),                                               &
+data (smass(41,i),i=1,1)                                                &
 !   CH3CN:   2124
       & / 41.03/
-data (smass(42,i),i=1,1),                                               &
+data (smass(42,i),i=1,1)                                                &
 !   CF4:     29
       & / 87.99/
-data (smass(43,i),i=1,1),                                               &
+data (smass(43,i),i=1,1)                                                &
 !   C4H2:   2211
       & / 50.02/
-data (smass(44,i),i=1,1),                                               &
+data (smass(44,i),i=1,1)                                                &
 !   HC3N:   1224
       & / 51.01/
-data (smass(45,i),i=1,2),                                               &
+data (smass(45,i),i=1,2)                                                &
 !   H2:     11,    12
       & /  2.02,  3.02/
-data (smass(46,i),i=1,4),                                               &
+data (smass(46,i),i=1,4)                                                &
 !   CS:     22,    24,    32,    23
       & / 43.97, 45.97, 44.98, 44.97/
-data (smass(47,i),i=1,1),                                               &
+data (smass(47,i),i=1,1)                                                &
 !   SO3:     26
       & / 79.96/
 
@@ -4348,13 +4348,13 @@ BLOCK DATA BXSECT
    &    'CFC11     ', 'CFC12     ', 'CFC114    ', 'CFC113    ',       &
    &    ' ZZZZZZZZ ', ' ZZZZZZZZ ', 'CFC14     ', 'CFC22     ',       &
    &    'CFC13     ', 'CFC115    ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
-   &    'ACETONE   ', 23*' ZZZZZZZZ ' /
+   &    'ACETONE   ', 33*' ZZZZZZZZ ' /
    DATA (ALIAS(4,I),I=1,mx_xs)/                                      &
    &    ' ZZZZZZZZ ', ' ZZZZZZZZ ', 'F21       ', ' ZZZZZZZZ ',       &
    &    'F11       ', 'F12       ', 'F114      ', 'F113      ',       &
    &    ' ZZZZZZZZ ', ' ZZZZZZZZ ', 'F14       ', 'F22       ',       &
    &    'F13       ', 'F115      ',  ' ZZZZZZZZ ', ' ZZZZZZZZ ',      &
-   &    'CH3C(O)CH3', 23*' ZZZZZZZZ ' /
+   &    'CH3C(O)CH3', 33*' ZZZZZZZZ ' /
 !
 !     XSMASS IS MASS OF EACH CROSS-SECTION
 !
