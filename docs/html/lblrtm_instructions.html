@@ -5765,19 +5765,26 @@ NISOTPL&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Number of isotopologue molecules to be inp
 
 
 <p style="color: rgb(0, 0, 0);" class="p2">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-ISOTPL_HCODE&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Three-digit isotopologue HITRAN code for all NISOTPL isotopolgues to be input.</p>
+ISOTPL_HCODE&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Isotopologue code (see below) for all NISOTPL isotopologues to be input.</p>
 
 
 <p style="color: rgb(0, 0, 0);" class="p2">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; First two digits represent the associated molecular species (see Table I),</p>
-
-
-<p style="color: rgb(0, 0, 0);" class="p2">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; and the third digit represents the isotopologue (1-9); note that the tenth </p>
-
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Codes below 1000: the first two digits represent the associated molecular</p>
 
 <p style="color: rgb(0, 0, 0);" class="p2">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; isotopologue of CO2 can be requested with the HITRAN code ' 20'. </p>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; species (see Table I), and the third digit represents the isotopologue (1-9);</p>
+
+<p style="color: rgb(0, 0, 0);" class="p2">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; note that the tenth isotopologue of CO2 can be requested with the code ' 20'.</p>
+
+<p style="color: rgb(0, 0, 0);" class="p2">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Codes of 1000 and above: molecule*1000 + isotopologue, for any isotopologue</p>
+
+<p style="color: rgb(0, 0, 0);" class="p2">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; number, e.g. 2011 and 2012 for the eleventh and twelfth isotopologues of CO2</p>
+
+<p style="color: rgb(0, 0, 0);" class="p2">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (837 and 737). An unknown molecule or isotopologue stops the run. </p>
 
 <p style="color: rgb(0, 0, 0);" class="p2">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (Repeat Record 2.3.1 as needed if more than 10 isotopologues are requested. </p>
@@ -8635,19 +8642,26 @@ NISOTPL&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Number of isotopologue molecules to be inp
 
 
 <p style="color: rgb(0, 0, 0);" class="p2">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-ISOTPL_HCODE&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Three-digit isotopologue HITRAN code for all NISOTPL isotopolgues to be input.</p>
+ISOTPL_HCODE&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Isotopologue code (see below) for all NISOTPL isotopologues to be input.</p>
 
 
 <p style="color: rgb(0, 0, 0);" class="p2">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; First two digits represent the associated molecular species (see Table I),</p>
-
-
-<p style="color: rgb(0, 0, 0);" class="p2">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; and the third digit represents the isotopologue (1-9); note that the tenth </p>
-
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Codes below 1000: the first two digits represent the associated molecular</p>
 
 <p style="color: rgb(0, 0, 0);" class="p2">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; isotopologue of CO2 can be requested with the HITRAN code ' 20'. </p>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; species (see Table I), and the third digit represents the isotopologue (1-9);</p>
+
+<p style="color: rgb(0, 0, 0);" class="p2">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; note that the tenth isotopologue of CO2 can be requested with the code ' 20'.</p>
+
+<p style="color: rgb(0, 0, 0);" class="p2">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Codes of 1000 and above: molecule*1000 + isotopologue, for any isotopologue</p>
+
+<p style="color: rgb(0, 0, 0);" class="p2">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; number, e.g. 2011 and 2012 for the eleventh and twelfth isotopologues of CO2</p>
+
+<p style="color: rgb(0, 0, 0);" class="p2">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (837 and 737). An unknown molecule or isotopologue stops the run. </p>
 
 <p style="color: rgb(0, 0, 0);" class="p2">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (Repeat Record 3.9.1 as needed if more than 10 isotopologues are requested. </p>
