@@ -1082,9 +1082,11 @@ SUBROUTINE LNCOR1 (NLNCR,IHI,ILO,MEFDP)
       end if
 
 ! mji - Revise code to skip broadening for incoming lines with flag = -1
-      if(brd_mol_flg(m,i).eq.-1.and.ibrd.gt.0) then
+      if (m.le.mxbrdmol) then
+         if(brd_mol_flg(m,i).eq.-1.and.ibrd.gt.0) then
             alfl = hwhmsi
          end if
+      end if
       !
       IF (IFLAG.EQ.3) ALFL = ALFL*(1.0-GAMMA1*PAVP0-GAMMA2*PAVP2)
 !
@@ -3289,7 +3291,7 @@ SUBROUTINE LINF4 (V1L4,V2L4)
       end if
 
 ! mji - Revise code to skip broadening for incoming lines with flag = -1
-      if(ibrd.gt.0) then
+      if(ibrd.gt.0 .and. m.le.mxbrdmol) then
          if (bufr%brd_mol_flg(m,i).eq.-1) then
             shrunk%alfa(ij) = hwhmsi
          end if
