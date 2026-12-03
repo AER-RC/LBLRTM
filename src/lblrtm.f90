@@ -5082,9 +5082,29 @@ end subroutine OPPATH
          READ (IRD,928) (ISOTPL_HCODE(I),I=1,NISOTPL)
          MOLCOUNT = 1
          DO I = 1,NISOTPL
-            MOLNUM(I) = FLOOR(0.1*ISOTPL_HCODE(I))
-            ISOTPLNUM(I) = INT((0.1*ISOTPL_HCODE(I)-MOLNUM(I))*10.)
-            IF (ISOTPLNUM(I).EQ.0) ISOTPLNUM(I)=10
+!     Isotopologue code: below 1000, MOL*10+ISO (one-digit ISO; 0 means
+!     10, e.g. 20 for CO2 isotopologue 10); 1000 and above, MOL*1000+ISO,
+!     for any ISO (e.g. 2011 and 2012 for CO2 isotopologues 11 and 12).
+            IF (ISOTPL_HCODE(I).GE.1000) THEN
+               MOLNUM(I) = ISOTPL_HCODE(I)/1000
+               ISOTPLNUM(I) = MOD(ISOTPL_HCODE(I),1000)
+            ELSE
+               MOLNUM(I) = ISOTPL_HCODE(I)/10
+               ISOTPLNUM(I) = MOD(ISOTPL_HCODE(I),10)
+               IF (ISOTPLNUM(I).EQ.0) ISOTPLNUM(I)=10
+            ENDIF
+            IF (MOLNUM(I).LT.1 .OR. MOLNUM(I).GT.MXMOL) THEN
+               WRITE(IPR,'(A,I6)') ' INVALID ISOTOPOLOGUE CODE: ',       &
+     &              ISOTPL_HCODE(I)
+               STOP 'PATH: INVALID MOLECULE IN ISOTOPOLOGUE CODE'
+            ENDIF
+            IF (ISOTPLNUM(I).LT.1 .OR.                                  &
+     &          ISOTPLNUM(I).GT.ISOTPL_NUM(MOLNUM(I))) THEN
+               WRITE(IPR,'(A,I6,A,I3,A,I3)') ' ISOTOPOLOGUE CODE ',      &
+     &              ISOTPL_HCODE(I),': ISOTOPOLOGUE ',ISOTPLNUM(I),      &
+     &              ' NOT IN 1 TO ',ISOTPL_NUM(MOLNUM(I))
+               STOP 'PATH: INVALID ISOTOPOLOGUE IN ISOTOPOLOGUE CODE'
+            ENDIF
             ISOTPL_FLAG(MOLNUM(I),ISOTPLNUM(I)) = 1
             ISOTPL_MAIN_FLAG(MOLNUM(I)) = 1
             IF (I.EQ.1) THEN
@@ -5268,6 +5288,7 @@ end subroutine OPPATH
                   IDXCNT = IDXCNT + 1
                   ISOTPL_HCODE(IDXCNT) = M*10+J
                   IF (J.EQ.10) ISOTPL_HCODE(IDXCNT) = M*10+J-10
+                  IF (J.GT.10) ISOTPL_HCODE(IDXCNT) = M*1000+J
                   IDXM(IDXCNT) = M
                   IDXJ(IDXCNT) = J
                ENDIF
