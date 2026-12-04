@@ -2198,7 +2198,14 @@ SUBROUTINE XINT (V1A,V2A,DVA,A,AFACT,VFT,DVR3,R3,N1R3,N2R3)
       B = 0.5*P*(1.-P)
       B1 = B*(1.-P)
       B2 = B*P
-      CONTI = -A(J-1)*B1+A(J)*(1.-C+B2)+A(J+1)*(C+B1)-A(J+2)*B2
+!        THE 4-POINT WINDOW A(J-1)..A(J+2) MUST NOT START BEFORE A(1)
+!        (A TRUNCATED ILO/J AT A PANEL EDGE CAN GIVE J = 1; A(0) IS OUTSIDE
+!        THE ARRAY).  CLAMPED; UNCHANGED WHEREVER THE WINDOW STARTS AT A(1)
+!        OR LATER.  (A IS ASSUMED-SIZE, SO THE UPPER END CANNOT BE CHECKED.)
+      JM1 = MAX(J-1,1)
+      J0 = MAX(J,1)
+      JP1 = MAX(J+1,1)
+      CONTI = -A(JM1)*B1+A(J0)*(1.-C+B2)+A(JP1)*(C+B1)-A(J+2)*B2
       R3(I) = R3(I)+CONTI*AFACT
 10 END DO
 !
@@ -4120,6 +4127,9 @@ SUBROUTINE XSREAD (XV1,XV2)
 !     NAME MUST BE ALL IN CAPS.
 !
    DO 40 I = 1, IXMOLS
+!        PLACEHOLDER ALIAS ENTRIES ('ZZZZZZ', ' ZZZZZZZZ ') ARE NOT
+!        MOLECULE NAMES; THEY USED TO SELECT AN EMPTY SLOT (E.G. 12).
+      IF (INDEX(ADJUSTL(XSNAME(I)),'ZZZZZZ').EQ.1) GO TO 25
       DO 20 J = 1, IXMAX
          IF ((XSNAME(I).EQ.ALIAS(1,J)) .OR. (XSNAME(I).EQ.ALIAS(2,J))&
             .OR. (XSNAME(I).EQ.ALIAS(3,J)) .OR. (XSNAME(I).EQ.ALIAS(4,J)&
@@ -4131,7 +4141,7 @@ SUBROUTINE XSREAD (XV1,XV2)
 !
 !         NO MATCH FOUND
 !
-      WRITE (IPR,900) XSNAME(I)
+25    WRITE (IPR,900) XSNAME(I)
       STOP 'STOPPED IN XSREAD'
 !
 30    CONTINUE
@@ -4169,9 +4179,9 @@ SUBROUTINE XSREAD (XV1,XV2)
          IXFLG(I) = 1
          IF (V2X.GT.XV1.AND.V1X.LT.XV2) THEN
             NSPECR(I) = NSPECR(I)+1
-            IF (NSPECR(I).GT.6) THEN
+            IF (NSPECR(I).GT.5) THEN
                WRITE (IPR,920) I,XSNAME(I),NSPECR(I)
-               STOP ' XSREAD - NSPECR .GT. 6'
+               STOP ' XSREAD - NSPECR .GT. 5'
             ENDIF
             IXFORM(NSPECR(I),I) = 91
             IF (IFRM.EQ.86) IXFORM(NSPECR(I),I) = IFRM
@@ -4215,7 +4225,7 @@ SUBROUTINE XSREAD (XV1,XV2)
 915 FORMAT (A10,2F10.4,F10.8,I5,5X,I5,A1,4X,6A10)
 920 FORMAT (/,'******* ERROR IN XSREAD ** MOLECULE SECLECTED -',A10,  &
    &        '- HAS ',I2,' SPECTRAL REGIONS ON FILE FSCDXS, BUT THE',  &
-   &        ' MAXIMUM ALLOWED IS 6 *******',/)
+   &        ' MAXIMUM ALLOWED IS 5 *******',/)
 925 FORMAT (/,'******* MOLECULE SELECTED -',A10,'- IS NOT FOUND ON',  &
    &        ' FILE FSCDXS *******',/)
 !
@@ -4223,6 +4233,7 @@ end subroutine XSREAD
 BLOCK DATA BXSECT
 !     PAN added 08/25/2010, malvarad@aer.com
 !
+!     HCHO, CF3CH2CF3, CHF2CH2CF3, NF3, C2F6, SF6 added 05/2020 ipolonsk@aer.com
    USE lblparams, ONLY: MX_XS
    IMPLICIT REAL*8           (V)
 !
@@ -4241,61 +4252,86 @@ BLOCK DATA BXSECT
 !
    DATA NMODES / 1 /,NPANEL / 0 /,V1XS / 0.0 /,V2XS / 0.0 /,         &
    &     DVXS / 0.0 /,NPTSXS / 0 /
-   DATA XSMAX / 1200*0.0 /
+   DATA XSMAX / 1500*0.0 /
    DATA (ALIAS(1,I),I=1,mx_xs)/                                      &
-   &    'CLONO2    ', 'HNO4      ', 'CHCL2F    ', 'CCL4      ',       &
-   &    'CCL3F     ', 'CCL2F2    ', 'C2CL2F4   ', 'C2CL3F3   ',       &
-   &    'N2O5      ', 'HNO3      ', 'CF4       ', 'CHCLF2    ',       &
-   &    'CCLF3     ', 'C2CLF5    ', 'NO2       ', 'PAN       ',       &
-   &    'ACET      ', 'CH3CN     ', 'CHF2CF3   ', 'CFH2CF3   ',       &
-   &    'CF3CH3    ', 'CH3CHF2   ', 'CH2F2     ', 'CCl2FCH3  ',       &
-   &    'CH3CClF2  ', 'CHClF2    ', 'CHCl2CF3  ', 'CHCl2C2F5 ',       &
-   &    'C3HCl2F5  ', 'C3HCl2F5  ', 'SO2       ', 'ISOP      ',       &
-   &    'CHF3      ', 'BRO       ', 'HCHO      ', 'CF3CH2CF3 ',       &
-   &    'CHF2CH2CF3', 'NF3       ', 'NF3       ', 'SF6       ' /
+   &    'CLONO2    ', 'HNO4      ', 'CHCL2F    ', 'CCL4      ',       &  !  1 -  4
+   &    'CCL3F     ', 'CCL2F2    ', 'C2CL2F4   ', 'C2CL3F3   ',       &  !  5 -  8
+   &    'N2O5      ', 'HNO3      ', 'CF4       ', 'ZZZZZZ    ',       &  !  9 - 12
+   &    'CCLF3     ', 'C2CLF5    ', 'NO2       ', 'PAN       ',       &  ! 13 - 16
+   &    'ACETONE   ', 'CH3CN     ', 'CHF2CF3   ', 'CFH2CF3   ',       &  ! 17 - 20
+   &    'CF3CH3    ', 'CH3CHF2   ', 'CH2F2     ', 'CCl2FCH3  ',       &  ! 21 - 24
+   &    'CH3CClF2  ', 'CHClF2    ', 'CHCl2CF3  ', 'CHClFCF3  ',       &  ! 25 - 28
+   &    'C3HCl2F5  ', 'C3HCl2F5  ', 'SO2       ', 'ISOP      ',       &  ! 29 - 32
+   &    'CHF3      ', 'BRO       ', 'HCHO      ', 'CF3CH2CF3 ',       &  ! 33 - 36
+   &    'CHF2CH2CF3', 'NF3       ', 'C2F6      ', 'SF6       ',       &  ! 37 - 40
+   &    'FURAN     ', 'ACETICACI ', 'GLYCOLALD ', 'PROPENE   ',       &  ! 41 - 44
+   &    'OCLO      ', 'NO3       ', 'ETHANOL   ', 3*' ZZZZZZZZ '/                      ! 45 - 50
    DATA (ALIAS(2,I),I=1,mx_xs)/                                      &
    &    'CLNO3     ', ' ZZZZZZZZ ', 'CFC21     ', ' ZZZZZZZZ ',       &
    &    'CFCL3     ', 'CF2CL2    ', 'C2F4CL2   ', 'C2F3CL3   ',       &
-   &    ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', 'CHF2CL    ',       &
+   &    ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', 'ZZZZZZ    ',       &
    &    ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
    &    'CH3COCH3  ', ' ZZZZZZZZ ', 'HFC-125   ', 'HFC-134a  ',       &
    &    'HFC-143a  ', 'HFC-152a  ', 'HFC-32    ', 'HCFC-141b ',       &
    &    'HCFC-142b ', 'HCFC-22   ', 'HCFC-123  ', 'HCFC-124  ',       &
    &    'HCFC-225ca', 'HCFC-225cb', ' ZZZZZZZZ ', 'C5H8      ',       &
    &    'HFC-23    ', 'BRO       ', ' ZZZZZZZZ ', 'HFC-236fa ',       &
-   &    'HFC-245fa ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' /
+   &    'HFC-245fa ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
+   &     6*' ZZZZZZZZ ', 'C2H5OH    ', 3*' ZZZZZZZZ '/
    DATA (ALIAS(3,I),I=1,mx_xs)/                                      &
    &    ' ZZZZZZZZ ', ' ZZZZZZZZ ', 'CFC21     ', ' ZZZZZZZZ ',       &
    &    'CFC11     ', 'CFC12     ', 'CFC114    ', 'CFC113    ',       &
-   &    ' ZZZZZZZZ ', ' ZZZZZZZZ ', 'CFC14     ', 'CFC22     ',       &
+   &    ' ZZZZZZZZ ', ' ZZZZZZZZ ', 'CFC14     ', 'ZZZZZZ    ',       &
    &    'CFC13     ', 'CFC115    ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
-   &    'ACETONE   ', 23*' ZZZZZZZZ ' /
+   &    'ACETONE   ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
+   &    ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
+   &    ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
+   &    'CHCl2C2F5 ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
+   &    ' ZZZZZZZZ ', 'BRO       ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
+   &     14*' ZZZZZZZZ '/
    DATA (ALIAS(4,I),I=1,mx_xs)/                                      &
    &    ' ZZZZZZZZ ', ' ZZZZZZZZ ', 'F21       ', ' ZZZZZZZZ ',       &
    &    'F11       ', 'F12       ', 'F114      ', 'F113      ',       &
-   &    ' ZZZZZZZZ ', ' ZZZZZZZZ ', 'F14       ', 'F22       ',       &
+   &    ' ZZZZZZZZ ', ' ZZZZZZZZ ', 'F14       ', 'ZZZZZZ    ',       &
    &    'F13       ', 'F115      ',  ' ZZZZZZZZ ', ' ZZZZZZZZ ',      &
-   &    'CH3C(O)CH3', 23*' ZZZZZZZZ ' /
+   &    'CH3C(O)CH3', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
+   &    ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
+   &    ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
+   &    ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
+   &    ' ZZZZZZZZ ', 'BRO       ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
+   &    ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
+   &     10*' ZZZZZZZZ '/
 !
 !     XSMASS IS MASS OF EACH CROSS-SECTION
 !
 !     note 23 =  mx_xs - 15 = 38 - 15
 
-   DATA XSMASS/                                                      &
-   &      97.46     ,   79.01     ,  102.92     ,  153.82     ,       &
-   &     137.37     ,  120.91     ,  170.92     ,  187.38     ,       &
-   &     108.01     ,   63.01     ,   88.00     ,   86.47     ,       &
-   &     104.46     ,  154.47     ,   45.99     ,  121.05     ,       &
-   &      58.08     ,   41.05     ,  120.02     ,  102.03     ,       &
-   &      84.04     ,   66.05     ,   52.02     ,  116.95     ,       &
-   &     100.50     ,   86.47     ,  152.93     ,  136.48     ,       &
-   &     202.94     ,  202.94     ,   64.06     ,   68.12     ,       &
-   &      70.01     ,  95.903     ,   30.026    ,  152.039    ,       &
-   &     134.05     ,  71.00      ,  138.01     ,  146.06/
-!
-   DATA V1FX / 200*0.0 /,V2FX / 200*0.0 /,DVFX / 200*0.0 /,          &
+   DATA XSMASS/                                                       & 
+   &      97.46     ,   79.01     ,  102.92     ,  153.82     ,       &  !  1 -  4
+   &     137.37     ,  120.91     ,  170.92     ,  187.38     ,       &  !  5 -  8
+   &     108.01     ,   63.01     ,   88.00     ,   86.47     ,       &  !  9 - 12
+   &     104.46     ,  154.47     ,   45.99     ,  121.05     ,       &  ! 13 - 16
+   &      58.08     ,   41.05     ,  120.02     ,  102.03     ,       &  ! 17 - 20
+   &      84.04     ,   66.05     ,   52.02     ,  116.95     ,       &  ! 21 - 24
+   &     100.50     ,   86.47     ,  152.93     ,  136.48     ,       &  ! 25 - 28
+   &     202.94     ,  202.94     ,   64.06     ,   68.12     ,       &  ! 29 - 32
+   &      70.01     ,  95.903     ,   30.026    ,  152.039    ,       &  ! 33 - 36
+   &     134.05     ,  71.00      ,  138.01     ,  146.06     ,       &  ! 37 - 40
+   &      68.075    ,  60.052     ,   60.052    ,   42.081    ,       &  ! 41 - 44
+   &      67.45     ,  62.004     ,   46.069    ,   3*0.                      /          ! 45 - 50 
+
+!  OClO, ACETICACID, GLYCOLALDE, PROPENE  weights are from 
+!  https://en.wikipedia.org/wiki/Chlorine_dioxide
+!  https://en.wikipedia.org/wiki/Acetic_acid
+!  https://en.wikipedia.org/wiki/Glycolaldehyde
+!  https://en.wikipedia.org/wiki/Propene
+!  https://en.wikipedia.org/wiki/Nitrate
+!  Ethanol (47): C2H5OH, 46.069 g/mol (CH3CH2OH; HITRAN cross sections, see FSCDXS)
+! 
+!  ATTENTION if mx_xs is changed then 250 has to be replaced with mx_xs*5
+   DATA V1FX / 250*0.0 /,V2FX / 250*0.0 /,DVFX / 250*0.0 /,          &
    &     WXM / mx_xs*0.0 /
-   DATA NTEMPF / 200*0 /,NSPECR / mx_xs*0 /,IXFORM / 200*0 /,        &
+   DATA NTEMPF / 250*0 /,NSPECR / mx_xs*0 /,IXFORM / 250*0 /,        &
    &     NUMXS / 0 /
 !
 end block data BXSECT
@@ -4426,9 +4462,9 @@ subroutine xs_set (v1,v2)
          IXFLG(I) = 1
          IF (V2X.GT.XV1.AND.V1X.LT.XV2) THEN
             NSPECR(I) = NSPECR(I)+1
-            IF (NSPECR(I).GT.6) THEN
+            IF (NSPECR(I).GT.5) THEN
                WRITE (IPR,920) I,XSNAME(I),NSPECR(I)
-               STOP ' XSREAD - NSPECR .GT. 6'
+               STOP ' XSREAD - NSPECR .GT. 5'
             ENDIF
             IXFORM(NSPECR(I),I) = 91
             IF (IFRM.EQ.86) IXFORM(NSPECR(I),I) = IFRM
@@ -4472,7 +4508,7 @@ subroutine xs_set (v1,v2)
 915 FORMAT (A10,2F10.4,F10.8,I5,5X,I5,A1,4X,6A10)
 920 FORMAT (/,'******* ERROR IN xs_set ** MOLECULE SECLECTED -',A10,  &
    &        '- HAS ',I2,' SPECTRAL REGIONS ON FILE FSCDXS, BUT THE',  &
-   &        ' MAXIMUM ALLOWED IS 6 *******',/)
+   &        ' MAXIMUM ALLOWED IS 5 *******',/)
 925 FORMAT (/,'******* MOLECULE SELECTED -',A10,'- IS NOT FOUND ON',  &
    &        ' FILE FSCDXS *******',/)
 !
@@ -5023,6 +5059,7 @@ SUBROUTINE XSECIN (NPANEL,NI,NS,NT1,NT2,NMODE,NSKIP,NMAX,IEOF)
          XSFIL1 = XSTMP//XSNUM
       ENDIF
 !
+      CALL XSRLSF (XSFIL1,IFILE)
       INQUIRE (FILE=XSFIL1,OPENED=OP)
       INQUIRE (UNIT=IFILE,OPENED=OPCL)
       IF (.NOT.OP.AND.OPCL) CLOSE (IFILE)
@@ -5041,6 +5078,7 @@ SUBROUTINE XSECIN (NPANEL,NI,NS,NT1,NT2,NMODE,NSKIP,NMAX,IEOF)
       IF (NXMODE.EQ.2) THEN
          XSFIL2 = XSFILE(NT2,NS,NI)
 !
+         CALL XSRLSF (XSFIL2,JFILE)
          INQUIRE (FILE=XSFIL2,OPENED=OP)
          INQUIRE (UNIT=JFILE,OPENED=OPCL)
          IF (.NOT.OP.AND.OPCL) CLOSE (JFILE)
@@ -5467,6 +5505,7 @@ SUBROUTINE XSBINF (NI,NS,NT1,NT2,NMODE)
 !
 !     OPEN FILE AND SET FILHDR
 !
+   CALL XSRLSF ('TMPXBIN',IFILEO)
    INQUIRE (FILE='TMPXBIN',OPENED=OP)
    INQUIRE (UNIT=IFILEO,OPENED=OPCL)
    IF (.NOT.OP) THEN
@@ -5559,6 +5598,7 @@ SUBROUTINE XSBINF (NI,NS,NT1,NT2,NMODE)
    WRITE (XSNUM,'(I1,I2.2)') NS,NI
    XSFIL = XSTMP//XSNUM
 !
+   CALL XSRLSF (XSFIL,JFILEO)
    INQUIRE (FILE=XSFIL,OPENED=OP)
    INQUIRE (UNIT=JFILEO,OPENED=OPCL)
    IF (.NOT.OP.AND.OPCL) CLOSE (JFILEO)
@@ -5586,7 +5626,7 @@ SUBROUTINE XSCNVN (IFILE,JFILE,NS,NI)
 !
 !     DRIVER FOR CONVOLVING SPECTRUM WITH INSTRUMENTAL SCANNING FUNCTIO
 !
-   COMMON /XSCONV/ S(2050),R1(1025)
+   COMMON /XSCONV/ S(2250),R1(1025),SS(200)
 !
    CHARACTER*8      XID,       HMOLID,      YID
    Real*8               SECANT,       XALTZ
@@ -5702,7 +5742,7 @@ SUBROUTINE XSCNVN (IFILE,JFILE,NS,NI)
    TIMRDF = TIMRDF+TIME-TIME0
 !
    IF (IEOFSC.LE.0) GO TO 40
-   CALL SHRKSC (INIT,HWHM)
+   CALL XSHRNK (INIT,HWHM,S,SS)
 !
 !     SHRKSC MAY SHRINK (COMPRESS) THE DATA;
 !     DVI IS MODIFIED ACCORDINGLY
@@ -12148,3 +12188,136 @@ BLOCK DATA ARMCOEFF
    &     2.25497400,  2.78880606,  3.34785457, 3.94476404,            &
    &     4.60368245,  5.38748089/
 end block data ARMCOEFF
+!
+!     --------------------------------------------------------------
+!
+SUBROUTINE XSRLSF (FNAME,IU)
+!
+!     CLOSE FILE FNAME IF IT IS CONNECTED TO A UNIT OTHER THAN IU.
+!
+!     XSECIN AND XSBINF DECIDE WHETHER TO OPEN A FILE WITH
+!        INQUIRE (FILE=F,OPENED=OP); IF (.NOT.OP) OPEN (IU,FILE=F,...)
+!     AND THEN READ UNIT IU.  IF F IS ALREADY CONNECTED TO ANOTHER UNIT
+!     (E.G. A TEMPERATURE FILE OPENED ON JFILE FOR THE PREVIOUS LAYER, OR
+!     A TMPX SCRATCH FILE STILL OPEN ON IFILE), THE OPEN IS SKIPPED AND IU
+!     IS READ WHILE CONNECTED TO A DIFFERENT FILE.  CALLING XSRLSF BEFORE
+!     THE INQUIRE MAKES OP TRUE ONLY WHEN F IS ON IU.
+!     (ADDED WITH THE ETHANOL CROSS SECTION; SAME FIX AS IN CLBLM.)
+!
+   CHARACTER*(*) FNAME
+   LOGICAL OP
+   INQUIRE (FILE=FNAME,OPENED=OP,NUMBER=N)
+   IF (OP .AND. N.NE.IU) CLOSE (N)
+   RETURN
+end subroutine XSRLSF
+!
+!     --------------------------------------------------------------
+!
+!     XSHRNK IS SHRKSC (POSTSUB.F90) WITH THE DATA ARRAY S AND THE
+!     REMAINDER BUFFER SS PASSED AS ARGUMENTS.  XSCNVN READS THE CROSS
+!     SECTION DATA INTO /XSCONV/ S, BUT SHRKSC WORKS ON BLANK COMMON
+!     S(3850),SS(200), WHICH DURING THE LINE-BY-LINE CALCULATION HOLDS
+!     THE LINE BUFFER OF HIRAC1 (VNU,SP,...).  WHENEVER THE SHRINK WAS
+!     ACTIVE (XS DATA SPACING DVI < HWHM/12, E.G. HIGH-RESOLUTION XS DATA
+!     SUCH AS ETHANOL 845-1310 CM-1 AT 0.0001 CM-1) SHRKSC AVERAGED AND
+!     OVERWROTE THE LINES OF THE CURRENT PANEL AND LEFT THE XS DATA
+!     UNSHRUNK: LINE OPTICAL DEPTHS OF LATER PANELS IN THE LAYER WERE LOST.
+!
+SUBROUTINE XSHRNK (INIT,HWHM,S,SS)
+!
+   !
+   IMPLICIT REAL*8          (V)
+!
+!     THIS SUBROUTINE COMPRESSES (SHRINKS) THE INPUT TO THE CONVOLUTION
+!     ROUTINE FOR THE SCANNING FUNCTION TO ACCELERATE THE CALCULATION
+!
+   DIMENSION S(*),SS(*)
+   COMMON /SSUBS/ VFT,VBOT,VTOP,V1,V2,DVO,NLIMF,NSHIFT,MAXF,ILO,IHI, &
+   &               NLO,NHI,RATIO,SUMIN,IRATSH,SRATIO,IRATM1,NREN,     &
+   &               DVSC,XDUM,V1SHFT
+   COMMON /XTIME/ TIME,TIMRDF,TIMCNV,TIMPNL,TF4,TF4RDF,TF4CNV,       &
+   &               TF4PNL,TXS,TXSRDF,TXSCNV,TXSPNL
+   COMMON /RSCAN/ V1I,V2I,DVI,NLIM
+   COMMON /IFIL/ IRD,IPR,IPU,NOPR,NFHDRF,NPHDRF,NFHDRL,NPHDRL,       &
+   &              NLNGTH,KFILE,KPANEL,LINFIL,NFILE,IAFIL,IEXFIL,      &
+   &              NLTEFL,LNFIL4,LNGTH4
+   DIMENSION JRATIO(24)
+!
+   DATA I_1/1/
+!
+   DATA JRATIO / 1,2,3,4,5,6,8,10,12,15,16,20,24,25,30,32,40,48,50,  &
+   &             60,75,80,100,120 /
+!
+   CALL CPUTIM (TIME0)
+   NLIMS = NLIM
+   IF (NREN.GT.0) THEN
+      DO 10 I = 1, NREN
+         S(I) = SS(I)
+10    CONTINUE
+   ENDIF
+   NREN = 0
+   IF (INIT.EQ.0) THEN
+      DVSC = HWHM/12.
+      IRATSH = DVSC/DVI+0.5
+      DO 20 I = 2, 24
+         IF (JRATIO(I).GT.IRATSH) THEN
+            IRATSH = JRATIO(I-1)
+            GO TO 30
+         ENDIF
+20    CONTINUE
+30    IF (IRATSH.GT.JRATIO(24)) IRATSH = JRATIO(24)
+      IF (IRATSH.LE.1) RETURN
+      DVSC = REAL(IRATSH)*DVI
+      V1SHFT = REAL(IRATSH-1)*DVI/2.
+      WRITE (IPR,900) IRATSH
+      SRATIO = IRATSH
+      IRATM1 = IRATSH-1
+      INIT = 1
+   ENDIF
+   IF (IRATSH.LE.1) RETURN
+   NREN = NLIM-(NLIM/IRATSH)*IRATSH
+!
+!PRT  WRITE(IPR,905) V1I,V1SHFT,DVSC,NREN
+!
+   V1I = V1I+V1SHFT
+   IMIN = 1
+   IMAX = NLIM-IRATM1-NREN
+!
+   K = 0
+   DO 50 I = IMIN, IMAX, IRATSH
+      SUMK = 0.
+      JHI = I+IRATM1
+      K = K+1
+      DO 40 J = I, JHI
+         SUMK = SUMK+S(J)
+40    CONTINUE
+      S(K) = SUMK/SRATIO
+50 END DO
+!
+   V2I = V1I+DVSC* REAL(K-1)
+   NLIM = K
+   DVI = DVSC
+   ILO = ((VBOT-V1I)/DVI)+1.5
+   ILO = MAX(ILO,I_1)
+   IHI = ((VTOP-V1I)/DVI)+1.5
+   IHI = MIN(IHI,NLIM)
+!
+!PRT  WRITE(IPR,910) ILO,IHI
+!
+   IF (NREN.GT.0) THEN
+      DO 60 I = 1, NREN
+         II = NLIMS-NREN+I
+         SS(I) = S(II)
+60    CONTINUE
+   ENDIF
+   CALL CPUTIM (TIME)
+   TIMCNV = TIMCNV+TIME-TIME0
+!
+   RETURN
+!
+900 FORMAT ('   SHRINK RATIO = ',I5)
+905 FORMAT ('   V1I =',F10.3,'  V1SHFT =',F10.3,'  DVSC =',F12.5,     &
+   &        '   NREN =',I4)
+910 FORMAT ('   ILO =',I4,'  IHI =',I4)
+!
+end subroutine XSHRNK
