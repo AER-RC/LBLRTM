@@ -6949,6 +6949,18 @@ SUBROUTINE XPROFL (IPRFL)
 20       CONTINUE
 30    CONTINUE
 !
+!        A STANDARD PROFILE OF -99. MEANS "NO DEFAULT PROFILE" FOR THAT
+!        MOLECULE.  IT WAS PREVIOUSLY USED AS A MIXING RATIO OF -99 PPMV
+!        (NEGATIVE AMOUNTS, TRANSMITTANCE > 1).  STOP WITH A MESSAGE.
+!
+      DO 35 K = 1, IXMOLS
+         IF (AMOLX(1,IXINDX(K)).LT.0.) THEN
+            WRITE (IPR,927) XSNAME(K)
+            WRITE (*,927) XSNAME(K)
+            STOP 'XPROFL: NO STANDARD PROFILE FOR A SELECTED XS MOLECULE'
+         ENDIF
+35    CONTINUE
+!
    ELSE
 !
 !     A USER-INPUT PROFILE HAS BEEN SELECTED. READ IN THE PROFILES
@@ -7098,6 +7110,9 @@ SUBROUTINE XPROFL (IPRFL)
 
    STOP 'ZX IN XPROFL'
 !
+927 FORMAT (/,' ***** XPROFL: NO STANDARD (DEFAULT) PROFILE FOR ',      &
+   &        'CROSS-SECTION MOLECULE ',A10,/,'       SUPPLY A USER PROFILE',&
+   &        ' (RECORD 3.7 IPRFL=0, RECORDS 3.8-3.8.N) *****')
 900 FORMAT (/,' READING IN A PROFILE FOR THE CROSS-SECTION',          &
    &        ' MOLECULES')
 905 FORMAT (2I5,A)
@@ -7853,8 +7868,22 @@ BLOCK DATA XMLATM
    &  0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00,          &
    &  MXZ50*0.0/
    !
+   !    DATA AMOL47 /ETHANOL/  ppmv on ALTX. Remote-atmosphere profile from NASA ATom 1-4
+   !    (2016-2018) TOGA measurements (ORNL DAAC dataset 1581): median per 10-degree
+   !    latitude band, cos(lat)-weighted, binned on these levels 0-11 km; zero above
+   !    (4.1-day lifetime). Same values as the CLBLM default (used as-is for 2020).
+   !    Continental/urban boundary-layer values are typically much higher (0.1-several ppbv).
    DATA AMOL47 /                                                     &
-   &  50*-99.                                              ,          &
+   &  1.817e-05, 4.177e-05, 3.743e-05, 6.750e-06, 2.759e-06,          &
+   &  7.430e-07, 1.413e-07, 0.000e+00, 0.000e+00, 0.000e+00,          &
+   &  0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00,          &
+   &  0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00,          &
+   &  0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00,          &
+   &  0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00,          &
+   &  0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00,          &
+   &  0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00,          &
+   &  0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00,          &
+   &  0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00,          &
    &  MXZ50*0.0/
    !
    DATA AMOL48 /                                                     &
