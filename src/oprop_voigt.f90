@@ -24,7 +24,7 @@
 !
 SUBROUTINE HIRAC1 (MPTS)
 !
-   USE lblparams, ONLY: N_ABSRB, NFPTS, NFMX, NUMZ, MXMOL
+   USE lblparams, ONLY: N_ABSRB, NFPTS, NFMX, NUMZ, MXMOL, MXISOTPL
    USE phys_consts, ONLY: radcn2
    IMPLICIT REAL*8           (V)
 !
@@ -134,9 +134,9 @@ SUBROUTINE HIRAC1 (MPTS)
    &              NLTEFL,LNFIL4,LNGTH4
 !
 !
-   COMMON /ISVECT/ ISO_MAX(MXMOL),SMASSI(mxmol,10)
+   COMMON /ISVECT/ ISO_MAX(MXMOL),SMASSI(mxmol,MXISOTPL)
 !
-   COMMON /LNC1/ RHOSLF(mxmol),ALFD1(42,10),SCOR(42,10),ALFMAX,      &
+   COMMON /LNC1/ RHOSLF(mxmol),ALFD1(mxmol,MXISOTPL),SCOR(mxmol,MXISOTPL),ALFMAX,      &
    &              BETACR,DELTMP,DPTFC,DPTMN,XKT,NMINUS,NPLUS,NLIN,    &
    &              LINCNT,NCHNG,SUMALF,SUMZET,TRATIO,RHORAT,PAVP0,     &
    &              PAVP2,RECTLC,TMPDIF,ILC
@@ -682,6 +682,7 @@ end block data BHIRAC
 SUBROUTINE RDLIN
 !
    USE struct_types
+   USE lblparams, ONLY: configure_line_ids
 
    IMPLICIT REAL*8           (V)
 !
@@ -708,8 +709,6 @@ SUBROUTINE RDLIN
    &     brd_mol_shft(mxbrdmol,NLINEREC),sdep(nlinerec)
 
    dimension    amol(NLINEREC)
-
-!      equivalence (mol(1),amol(1))
 
    integer *4 nrec,nwds,lnfl,leof,npnlhd
 
@@ -749,6 +748,7 @@ SUBROUTINE RDLIN
    IF (ILO.LE.0) THEN
       REWIND LNFL
       read (lnfl) HLINID
+      CALL configure_line_ids(HLINID(10),IPR,HLINID(9))
       READ (HLINID(7),950) CNEGEPP
       IF (CNEGEPP(8).eq.'^') THEN
          read (lnfl) n_negepp,n_resetepp,xspace
@@ -774,25 +774,14 @@ SUBROUTINE RDLIN
 !     precision conversion occurs here:
 !     incoming on right: vlin is real*8, others real*4 and integer*4
 !
-   do 15 i=1,nrec
+   do 15 i=1,rdlnpnl%nrec
 
-!
-!         IFLG(i) = jflg(i)
-!         VNU(i) = vlin(i)
-!         SP(i) = str(i)
-!         ALFA0(i) = hw_f(i)
-!         EPP(i) = e_low(i)
       IFLG(i) = rdlnbuf%iflg(i)
       VNU(i) = rdlnbuf%vnu(i)
       SP(i) = rdlnbuf%sp(i)
       ALFA0(i) = rdlnbuf%alfa(i)
       EPP(i) = rdlnbuf%epp(i)
 
-!         if (iflg(i) .ge. 0) then
-!         MOL(i) = mol_id(i)
-!         else
-!         amol(i) = xmol(i)
-!         endif
       if (iflg(i) .ge. 0) then
          MOL(i) = rdlnbuf%mol(i) ! int*4 to int*8 (if compiled as r8)
       else
@@ -801,9 +790,6 @@ SUBROUTINE RDLIN
          mol(i) = transfer (amol(i), mol(i))  ! real*8 to int*8  (if compiled as r8)
       endif
 
-!         HWHMS(i) = hw_s(i)
-!         TMPALF(i)= hw_T(i)
-!         PSHIFT(i)= shft(i)
       HWHMS(i) = rdlnbuf%hwhm(i)
       TMPALF(i)= rdlnbuf%tmpalf(i)
       PSHIFT(i)= rdlnbuf%pshift(i)
@@ -896,7 +882,7 @@ SUBROUTINE RDLIN
 end subroutine RDLIN
 SUBROUTINE LNCOR1 (NLNCR,IHI,ILO,MEFDP)
 !
-   USE lblparams, ONLY: MXMOL, MXISOTPL
+   USE lblparams, ONLY: MXMOL, MXISOTPL, decode_mol_id
    USE phys_consts, ONLY: radcn2
    USE struct_types, ONLY: mxbrdmol, nlinerec
    IMPLICIT REAL*8           (V)
@@ -940,9 +926,9 @@ SUBROUTINE LNCOR1 (NLNCR,IHI,ILO,MEFDP)
    COMMON /VOICOM/ AVRAT(102),CGAUSS(102),CF1(102),CF2(102),         &
    &                CF3(102),CER(102)
 !
-   COMMON /ISVECT/ ISO_MAX(MXMOL),SMASSI(mxmol,10)
+   COMMON /ISVECT/ ISO_MAX(MXMOL),SMASSI(mxmol,MXISOTPL)
 !
-   COMMON /LNC1/ RHOSLF(mxmol),ALFD1(42,10),SCOR(42,10),ALFMAX,      &
+   COMMON /LNC1/ RHOSLF(mxmol),ALFD1(mxmol,MXISOTPL),SCOR(mxmol,MXISOTPL),ALFMAX,      &
    &              BETACR,DELTMP,DPTFC,DPTMN,XKT,NMINUS,NPLUS,NLIN,    &
    &              LINCNT,NCHNG,SUMALF,SUMZET,TRATIO,RHORAT,PAVP0,     &
    &              PAVP2,RECTLC,TMPDIF,ILC
@@ -1009,19 +995,17 @@ SUBROUTINE LNCOR1 (NLNCR,IHI,ILO,MEFDP)
       GAMMA1 = 0.
       GAMMA2 = 0.
       I = IOUT(J)
+      IF (I.LE.0) GO TO 30
       IFLAG = IFLG(I)
-      M = MOD(MOL(I),I_100)
-!
-!     ISO=(MOD(MOL(I),1000)-M)/100   IS PROGRAMMED AS:
-!
-      ISO = MOD(MOL(I),I_1000)/100
+      IF (IFLAG.LT.0) GO TO 30  ! coefficient companion, not an ID
+      call decode_mol_id(MOL(I), M, ISO)
 !
 !     check if lines are within allowed molecular and isotopic limits
 !
       if (m.gt.mxmol .or. m.lt. 1) then
          call line_exception (1,ipr,h_lncor1,m,nmol,iso,iso_max)
          go to 25
-      else if (iso .gt. iso_max(m)) then
+      else if (iso.lt.1 .or. iso.gt.min(iso_max(m),MXISOTPL)) then
          call line_exception (2,ipr,h_lncor1,m,nmol,iso,iso_max)
          go to 25
       endif
@@ -1101,6 +1085,12 @@ SUBROUTINE LNCOR1 (NLNCR,IHI,ILO,MEFDP)
          &           alfl = alfl + rhoslf(m)*(hwhmsi-alfa0i)
       end if
 
+! mji - Revise code to skip broadening for incoming lines with flag = -1
+      if (m.le.mxbrdmol) then
+         if(brd_mol_flg(m,i).eq.-1.and.ibrd.gt.0) then
+            alfl = hwhmsi
+         end if
+      end if
 !
       IF (IFLAG.EQ.3) ALFL = ALFL*(1.0-GAMMA1*PAVP0-GAMMA2*PAVP2)
 !
@@ -2321,6 +2311,25 @@ FUNCTION RADFNI (VI,DVI,XKT,VINEW,RDEL,RDLAST)
 !
 !CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
 !
+! INPUTS:
+!         VI: Starting Wavenumber in cm-1
+!        DVI: Wavenumber step in cm-1
+!        XKT: Tave/RADCN2 = kb*Tave/(h*c)
+!
+! INPUT/OUTPUT:
+!     RDLAST: If negative, this is the first call
+!             If positive, used as input, should be the radiation term (in cm-1) at VI
+!             In either case, returned value is the radiation term at VINEW
+!      VINEW: If negative, this is used as input to determine location of VINEW,
+!                  but is adjusted to ensure that VINEW-VI is an integer number of DVI's
+!             If positive, VINEW is initally estimates as 1.003*VI, then adjusted
+!                  to ensure that VINEW-VI is an integer number of DVI's
+!             Adjusted value is returned
+!
+! OUTPUT:
+!     RADFNI: Radiation term (in cm-1) at VI
+!       RDEL: Linear change for each DVI for a straight line connecting R(VI) and R(VINEW)
+
    COMMON /LAMCHN/ ONEPL,ONEMI,EXPMIN,ARGMIN
    DATA FACT1 / 3.0E-03 /
 !
@@ -2381,7 +2390,6 @@ FUNCTION RADFNI (VI,DVI,XKT,VINEW,RDEL,RDLAST)
 !MJA 20150821, fixing bug in RDLAST reported by Yingtao Ma
          XVINEWOKT = XVINEW/XKT
          RDNEXT = 0.5*XVINEWOKT*XVINEW
-!            RDNEXT = 0.5*XVIOKT*XVINEW
 !
       ELSEIF (XVIOKT.LE.10.0) THEN
          EXPVKT = EXP(-XVIOKT)
@@ -2405,7 +2413,6 @@ FUNCTION RADFNI (VI,DVI,XKT,VINEW,RDEL,RDLAST)
          XMINUSNEW = 1.-EXPVNEWKT
          XPLUSNEW = 1.+EXPVNEWKT
          RDNEXT = XVINEW*XMINUSNEW/XPLUSNEW
-!            RDNEXT = XVINEW*XMINUS/XPLUS
 !
       ELSE !XVIOKT > 10.0, assume radiation term is just wavenumber
          IF (VINEW.GE.0.0) THEN
@@ -2438,7 +2445,6 @@ FUNCTION RADFNI (VI,DVI,XKT,VINEW,RDEL,RDLAST)
 ! MJA, 20150821 - fixed bug that used beginning frequency to calculate
 ! Radiation term at VINEW
       RDNEXT = XVINEW
-!         RDNEXT = XVI
    ENDIF
 !
    RDEL = (RDNEXT-RADFNI)/ REAL(INTVLS)
@@ -2450,14 +2456,14 @@ FUNCTION RADFNI (VI,DVI,XKT,VINEW,RDEL,RDLAST)
 end function RADFNI
 SUBROUTINE MOLEC (IND,SCOR,RHOSLF,ALFD1)
 !
-   USE lblparams, ONLY: MXMOL
+   USE lblparams, ONLY: MXMOL, MXISOTPL
    USE phys_consts, ONLY: boltz, avogad, clight, radcn2
    IMPLICIT REAL*8           (V)
 !
    COMMON /IFIL/ IRD,IPR,IPU,NOPR,NFHDRF,NPHDRF,NFHDRL,NPHDRL,       &
    &              NLNGTH,KFILE,KPANEL,LINFIL,NFILE,IAFIL,IEXFIL,      &
    &              NLTEFL,LNFIL4,LNGTH4
-   COMMON /ISVECT/ ISO_MAX(MXMOL),SMASSI(mxmol,10)
+   COMMON /ISVECT/ ISO_MAX(MXMOL),SMASSI(mxmol,MXISOTPL)
 !
    COMMON /MANE/ P0,TEMP0,NLAYRS,DVXM,H2OSLF,WTOT,ALBAR,ADBAR,AVBAR, &
    &              AVFIX,LAYRFX,SECNT0,SAMPLE,DVSET,ALFAL0,AVMASS,     &
@@ -2472,7 +2478,7 @@ SUBROUTINE MOLEC (IND,SCOR,RHOSLF,ALFD1)
    COMMON /FILHDR/ XID(10),SECANT,P   ,TEMP,HMOLID(60),XALTZ(4),     &
    &                WK(60),PZL,PZU,TZL,TZU,WBROAD,DV ,V1 ,V2 ,TBOUND, &
    &                EMISIV,FSCDID(17),NMOL,LAYER ,YI1,YID(10),LSTWDF
-   DIMENSION SCOR(42,10),RHOSLF(*),ALFD1(42,10)
+   DIMENSION SCOR(mxmol,MXISOTPL),RHOSLF(*),ALFD1(mxmol,MXISOTPL)
 !
    COMMON /SMOLEC/ W(42,9),ND(42,9),FAD
    COMMON /XMOLEC/ NV(42),IVIB(42,2,9),XR(42),ROTFAC(42),QV0(42)
@@ -2672,201 +2678,272 @@ end subroutine MOLEC
 BLOCK DATA Isotop
 !  ****************************************
 !
-   USE lblparams, ONLY: NMOL => MXMOL
+   USE lblparams, ONLY: MXISOTPL, NMOL => MXMOL
 
-   COMMON /ISVECT/ ISO_MAX(NMOL),SMASS(NMOL,10)
-   common /iso_id/ iso_82(124)
+   COMMON /ISVECT/ ISO_MAX(NMOL),SMASS(NMOL, MXISOTPL)
+   common /iso_id/ iso_82(129)
 !
 !    The number of isotopes for a particular molecule:
-   DATA (ISO_MAX(I),I=1,NMOL)/                                       &
-   &   6,  10,    9,    5,    6,   4,     3,                          &
-   &   3,   2,    1,    2,    2,   3,     2,    4,    4,    2,        &
-   &   2,   5,    3,    2,    2,   3,     2,    1,    3,    2,    1,  &
-   &   2,   1,    3,    1,    1,   1,     2,    1,    2,    2,    1,  &
-   &   2,   1,    1,    1,    1,   2,     4,    1/
-!      H2O, CO2,   O3,  N2O,   CO, CH4,    O2,
-!       NO, SO2,  NO2,  NH3, HNO3,  OH,    HF,  HCl,  HBr,   HI,
-!      ClO, OCS, H2CO, HOCl,   N2, HCN, CH3Cl, H2O2, C2H2, C2H6,  PH3,
-!     COF2, SF6,  H2S,HCOOH,  HO2,   O,ClONO2, NO+, HOBr,  C2H4,CH3OH,
-!     CH3Br,CH3CN,CF4, C4H2, HC3N,  H2,    CS, SO3/
-!
-   DATA ISO_82/                                                      &
-   &  161,181,171,162,182,172,                                        &
-   &  626,636,628,627,638,637,828,827,727,838,                        &
-   &  666,668,686,667,676,886,868,678,768,                            &
-   &  446,456,546,448,447,                                            &
-   &  26,36,28,27,38,37,  211,311,212,312,                            &
-   &  66,68,67,  46,56,48  ,626,646,                                  &
-   &  646,   4111,5111,  146,156,                                     &
-   &  61,81,62,  19,29,  15,17,25,27,  19,11,29,21,     17,27,        &
-   &  56,76,  622,624,632,623,822,  126,136,128,                      &
-   &  165,167,  44,45,  124,134,125,                                  &
-   &  215,217,  1661,  1221,1231,1222,  1221,1231,  1111,             &
-   &  269,369,  29,  121,141,131,   126,    166, 6,   5646,7646,  46, &
-   &  169,161,   221,231,  2161,   219, 211,     2124,   29,  2211,   &
-   &  1224,      11, 12,    22, 24, 32, 23,        26/
-!       H2O
-!       CO2
-!       O3
-!       N2O
-!       CO,                 CH4
-!       O2,        NO,        SO2
-!       NO2,   NH3,        HNO3
-!       OH,        HF,          HCl,    HBr,             HI
-!       ClO,    OCS,                 H2CO
-!       HOCl,     N2,     HCN
-!      CH3Cl,    H2O2,  C2H2,            C2H6,        PH3
-!       COF2,    SF6, H2S,           HCOOH,  HO2, O,   ClONO2      NO+
-!       HOBr,      C2H4      CH3OH       CH3Br,     CH3CN,  CF4,   C4H2,
-!       HC3N,           H2,               CS,       SO3
-!
-!
-!     MOLECULAR MASSES FOR EACH ISOTOPE
-!
-!  H2O:   161,   181,   171,   162,   182,   172
-   data (smass(1,i),i=1,6)                                           &
-   & /  18.01, 20.01, 19.01, 19.01, 21.02, 20.02/
-!  CO2:   626,   636,   628,   627,   638,   637,   828,   827,    727,
-!         838
-   data (smass(2,i),i=1,10)                                          &
-   & /  43.99, 44.99, 45.99, 44.99, 47.00, 46.00, 48.00, 47.00, 46.00,&
-   &    49.00/
-!   O3:   666,   668,   686    667    676    886    868    678    768
-   data (smass(3,i),i=1,9)                                           &
-   & /  47.98, 49.99, 49.99, 48.99, 48.99, 51.99, 51.99, 50.99, 50.99/
-!  N2O:   446,   456,   546,   448,   447
-   data (smass(4,i),i=1,5)                                           &
-   & /  44.00, 45.00, 45.00, 46.00, 45.00/
-!   CO:   26,    36,    28,    27,    38     37
-   data (smass(5,i),i=1,6)                                           &
-   & /  27.99, 28.99, 29.99, 29.00, 31.00, 30.00/
-!  CH4:   211,   311,   212,    312
-   data (smass(6,i),i=1,4)                                           &
-   & /  16.03, 17.03, 17.03, 18.03/
-!   O2:    66,    68,    67
-   data (smass(7,i),i=1,3)                                           &
-   & /  31.99, 33.99, 32.99/
-!   NO:    46,    56,    48,
-   data (smass(8,i),i=1,3)                                           &
-   & /  30.00, 31.00, 32.00/
-!  SO2:   626,   646
-   data (smass(9,i),i=1,2)                                           &
-   & /  63.96, 65.96/
-!  NO2:   646
-   data (smass(10,i),i=1,1)                                          &
-   & /  45.99/
-!  NH3:  4111,  5111;
-   data (smass(11,i),i=1,2)                                          &
-   & /  17.03, 18.02/
-! HNO3:
-   data (smass(12,i),i=1,2)                                          &
-   & /  62.99, 63.99/
-!   OH:    61,    81,    62
-   data (smass(13,i),i=1,3)                                          &
-   & /   17.00, 19.01, 18.01/
-!   HF:    19       29
-   data (smass(14,i),i=1,2)                                          &
-   & /   20.01, 21.01/
-!  HCL:   15,    17;       25,    27,
-   data (smass(15,i),i=1,4)                                          &
-   & /  35.98, 37.97, 36.98, 38.97/
-!  HBr:   19,    11;     29,     21
-   data (smass(16,i),i=1,4)                                          &
-   & /  79.92, 81.92,80.92, 82.92 /
-!   HI:   17, 27
-   data (smass(17,i),i=1,2)                                          &
-   & /  127.91, 128.91/
-!  ClO:   56,    76;
-   data (smass(18,i),i=1,2)                                          &
-   & /  50.96, 52.96/
-!  OCS:   622,   624,   632,   623,   822
-   data (smass(19,i),i=1,5)                                          &
-   & /  59.97, 61.96, 60.97, 60.97, 61.97/
-! H2CO:  126,   136,   128;
-   data (smass(20,i),i=1,3)                                          &
-   & /  30.01, 31.01, 32.01/
-! HOCl:  165,   167
-   data (smass(21,i),i=1,2)                                          &
-   & /  51.97, 53.97/
-!   N2:   44,      45;
-   data (smass(22,i),i=1,2)                                          &
-   & /  28.01, 29.01/
-!  HCN:   124,   134,   125,
-   data (smass(23,i),i=1,3)                                          &
-   & /  27.01, 28.01, 28.01/
-! CH3CL:  215,   217;
-   data (smass(24,i),i=1,2)                                          &
-   & /  49.99, 51.99/
-!  H2O2:  1661;
-   data (smass(25,i),i=1,1)                                          &
-   & /  34.01/
-!  C2H2: 1221,  1231 , 1222
-   data (smass(26,i),i=1,3)                                          &
-   & /  26.01, 27.02, 27.01/
-!  C2H6: 1221, , 1231;
-   data (smass(27,i),i=1,2)                                          &
-   & /  30.05, 31.05/
-!   PH3:   1111;
-   data (smass(28,i),i=1,1)                                          &
-   & /  34.00/
-!  COF2:  269, 369;
-   data (smass(29,i),i=1,2)                                          &
-   & /  65.99, 66.99/
-!   SF6:   29
-   data (smass(30,i),i=1,1)                                          &
-   & /  145.96/
-!   H2S:  121    141    131;
-   data (smass(31,i),i=1,3)                                          &
-   & /  33.99, 35.98, 34.99/
-! HCOOH: 126;
-   data (smass(32,i),i=1,1)                                          &
-   & /  46.01/
-!   HO2:   166
-   data (smass(33,i),i=1,1)                                          &
+   DATA (ISO_MAX(I),I=1,NMOL)/                                        &
+!  &     H2O,     CO2,      O3,     N2O,      CO,     CH4,            &
+   &       7,      12,       5,       5,       6,       4,            &
+!  &      O2,      NO,     SO2,     NO2,     NH3,    HNO3,            &
+   &       3,       3,       4,       3,       2,       2,            &
+!  &      OH,      HF,     HCl,     HBr,      HI,     ClO,            &
+   &       3,       2,       4,       4,       2,       2,            &
+!  &     OCS,    H2CO,    HOCl,      N2,     HCN,   CH3Cl,            &
+   &       6,       3,       2,       2,       3,       2,            &
+!  &    H2O2,    C2H2,    C2H6,     PH3,    COF2,     SF6,            &
+   &       1,       3,       2,       1,       2,       1,            &
+!  &     H2S,   HCOOH,     HO2,       O,  ClONO2,     NO+,            &
+   &       3,       2,       1,       1,       2,       1,            &
+!  &    HOBr,    C2H4,   CH3OH,   CH3Br,   CH3CN,     CF4,            &
+   &       2,       2,       1,       2,       1,       1,            &
+!  &    C4H2,    HC3N,      H2,      CS,     SO3/
+   &       1,       1,       2,       4,       1/
+   DATA ISO_82/                                                       &
+!   H2O
+  &  161, 181, 171, 162, 182, 172, 262,                               &
+!   CO2
+  &  626, 636, 628, 627, 638, 637, 828, 827, 727, 838, 837, 737,      &
+!   O3
+  &  666, 668, 686, 667, 676,                                         &
+!   N2O
+  &  446, 456, 546, 448, 447,                                         &
+!   CO
+  &   26,  36,  28,  27,  38,  37,                                    &
+!   CH4
+  &  211, 311, 212, 312,                                              &
+!   O2
+  &   66,  68,  67,                                                   &
+!   NO
+  &   46,  56,  48,                                                   &
+!   SO2
+  &  626, 646, 636, 628,                                              &
+!   NO2
+  &  646, 656, 648,                                                   &
+!   NH3
+  & 4111,5111,                                                        &
+!   HNO3
+  &  146, 156,                                                        &
+!   OH
+  &   61,  81,  62,                                                   &
+!   HF
+  &   19,  29,                                                        &
+!   HCl
+  &   15,  17,  25,  27,                                              &
+!   HBr
+  &   19,  11,  29,  21,                                              &
+!   HI
+  &   17,  27,                                                        &
+!   ClO
+  &   56,  76,                                                        &
+!   OCS
+  &  622, 624, 632, 623, 822, 634,                                    &
+!   H2CO
+  &  126, 136, 128,                                                   &
+!   HOCl
+  &  165, 167,                                                        &
+!   N2
+  &   44,  45,                                                        &
+!   HCN
+  &  124, 134, 125,                                                   &
+!   CH3Cl
+  &  215, 217,                                                        &
+!   H2O2
+  & 1661,                                                             &
+!   C2H2
+  & 1221,1231,1222,                                                   &
+!   C2H6
+  & 1221,1231,                                                        &
+!   PH3
+  & 1111,                                                             &
+!   COF2
+  &  269, 369,                                                        &
+!   SF6
+  &   29,                                                             &
+!   H2S
+  &  121, 141, 131,                                                   &
+!   HCOOH
+  &  126, 136,                                                        &
+!   HO2
+  &  166,                                                             &
+!   O
+  &    6,                                                             &
+!   ClONO2
+  & 5646,7646,                                                        &
+!   NO+
+  &   46,                                                             &
+!   HOBr
+  &  169, 161,                                                        &
+!   C2H4
+  &  221, 231,                                                        &
+!   CH3OH
+  & 2161,                                                             &
+!   CH3Br
+  &  219, 211,                                                        &
+!   CH3CN
+  & 2124,                                                             &
+!   CF4
+  &   29,                                                             &
+!   C4H2
+  & 2211,                                                             &
+!   HC3N
+  & 1224,                                                             &
+!   H2
+  &   11,  12,                                                        &
+!   CS
+  &   22,  24,  32,  23,                                              &
+!   SO3
+  &   26/
+!    !
+!    !
+!    !     MOLECULAR MASSES FOR EACH ISOTOPE
+!    !
+data (smass(1,i),i=1,7)                                                 &
+!   H2O:    161,   181,   171,   162,   182,   172,   262
+      & / 18.01, 20.01, 19.01, 19.02, 21.02, 20.02, 20.02/
+data (smass(2,i),i=1,12)                                                &
+!   CO2:    626,   636,   628,   627,   638,   637,   828,   827,   727
+      & / 43.99, 44.99, 45.99, 44.99, 47.00, 46.00, 48.00, 47.00, 46.00,&
+!   CO2:    838,   837,   737
+      &  49.00, 48.00, 47.00/
+data (smass(3,i),i=1,5)                                                 &
+!   O3:    666,   668,   686,   667,   676
+      & / 47.98, 49.99, 49.99, 48.99, 48.99/
+data (smass(4,i),i=1,5)                                                 &
+!   N2O:    446,   456,   546,   448,   447
+      & / 44.00, 45.00, 45.00, 46.01, 45.01/
+data (smass(5,i),i=1,6)                                                 &
+!   CO:     26,    36,    28,    27,    38,    37
+      & / 27.99, 29.00, 30.00, 29.00, 31.00, 30.00/
+data (smass(6,i),i=1,4)                                                 &
+!   CH4:    211,   311,   212,   312
+      & / 16.03, 17.03, 17.04, 18.04/
+data (smass(7,i),i=1,3)                                                 &
+!   O2:     66,    68,    67
+      & / 31.99, 33.99, 32.99/
+data (smass(8,i),i=1,3)                                                 &
+!   NO:     46,    56,    48
+      & / 30.00, 31.00, 32.00/
+data (smass(9,i),i=1,4)                                                 &
+!   SO2:    626,   646,   636,   628
+      & / 63.96, 65.96, 64.96, 65.97/
+data (smass(10,i),i=1,3)                                                &
+!   NO2:    646,   656,   648
+      & / 45.99, 46.99, 48.00/
+data (smass(11,i),i=1,2)                                                &
+!   NH3:   4111,  5111
+      & / 17.03, 18.02/
+data (smass(12,i),i=1,2)                                                &
+!   HNO3:    146,   156
+      & / 63.00, 63.99/
+data (smass(13,i),i=1,3)                                                &
+!   OH:     61,    81,    62
+      & / 17.00, 19.01, 18.01/
+data (smass(14,i),i=1,2)                                                &
+!   HF:     19,    29
+      & / 20.01, 21.01/
+data (smass(15,i),i=1,4)                                                &
+!   HCl:     15,    17,    25,    27
+      & / 35.98, 37.97, 36.98, 38.98/
+data (smass(16,i),i=1,4)                                                &
+!   HBr:     19,    11,    29,    21
+      & / 79.93, 81.92, 80.93, 82.93/
+data (smass(17,i),i=1,2)                                                &
+!   HI:     17,    27
+      & /127.91,128.92/
+data (smass(18,i),i=1,2)                                                &
+!   ClO:     56,    76
+      & / 50.96, 52.96/
+data (smass(19,i),i=1,6)                                                &
+!   OCS:    622,   624,   632,   623,   822,   634
+      & / 59.97, 61.96, 60.97, 60.97, 61.97, 62.97/
+data (smass(20,i),i=1,3)                                                &
+!   H2CO:    126,   136,   128
+      & / 30.01, 31.01, 32.01/
+data (smass(21,i),i=1,2)                                                &
+!   HOCl:    165,   167
+      & / 51.97, 53.97/
+data (smass(22,i),i=1,2)                                                &
+!   N2:     44,    45
+      & / 28.01, 29.00/
+data (smass(23,i),i=1,3)                                                &
+!   HCN:    124,   134,   125
+      & / 27.01, 28.01, 28.01/
+data (smass(24,i),i=1,2)                                                &
+!   CH3Cl:    215,   217
+      & / 49.99, 51.99/
+data (smass(25,i),i=1,1)                                                &
+!   H2O2:   1661
+      & / 34.01/
+data (smass(26,i),i=1,3)                                                &
+!   C2H2:   1221,  1231,  1222
+      & / 26.02, 27.02, 27.02/
+data (smass(27,i),i=1,2)                                                &
+!   C2H6:   1221,  1231
+      & / 30.05, 31.05/
+data (smass(28,i),i=1,1)                                                &
+!   PH3:   1111
+      & / 34.00/
+data (smass(29,i),i=1,2)                                                &
+!   COF2:    269,   369
+      & / 65.99, 67.00/
+data (smass(30,i),i=1,1)                                                &
+!   SF6:     29
+      & /145.96/
+data (smass(31,i),i=1,3)                                                &
+!   H2S:    121,   141,   131
+      & / 33.99, 35.98, 34.99/
+data (smass(32,i),i=1,2)                                                &
+!   HCOOH:    126,   136
+      & / 46.01, 47.01/
+data (smass(33,i),i=1,1)                                                &
+!   HO2:    166
    & / 33.00/
-!     O:   6
-   data (smass(34,i),i=1,1)                                          &
-   & /  15.99/
-! ClONO2: 5646   7646;
-   data (smass(35,i),i=1,2)                                          &
-   & /  96.96, 98.95/
-!   NO+:   46
-   data (smass(36,i),i=1,1)                                          &
-   & /  30.00 /
-!  HOBr:  169,    161
-   data (smass(37,i),i=1,2)                                          &
-   & /  95.92,  97.92/
-!   C2H4: 221,   231;
-   data (smass(38,i),i=1,2)                                          &
-   & /  28.05, 29.05/
-!   CH3OH: 2161
-   data (smass(39,i),i=1,1)                                          &
-   & /  32.04/
-!   CH3Br: 219, 211
-   data (smass(40,i),i=1,2)                                          &
-   & /  93.94, 95.94/
-!   CH3CN: 2124
-   data (smass(41,i),i=1,1)                                          &
-   & /  41.05/
-!   CF4: 29
-   data (smass(42,i),i=1,1)                                          &
-   & /  88.0043/
-!   C4H2: 2211
-   data (smass(43,i),i=1,1)                                          &
-   & /  50.06/
-!   HC3N: 1224
-   data (smass(44,i),i=1,1)                                          &
-   & /  51.05/
-!   H2: 11, 12
-   data (smass(45,i),i=1,2)                                          &
-   & /  2.016, 3.022/
-!   CS: 22, 24, 32, 23
-   data (smass(46,i),i=1,4)                                          &
-   & /  44.08, 46.08, 45.08, 45.08/
-!   SO3: 26
-   data (smass(47,i),i=1,1)                                          &
-   & /  80.066/
-!
+data (smass(34,i),i=1,1)                                                &
+!   O:      6
+      & / 15.99/
+data (smass(35,i),i=1,2)                                                &
+!   ClONO2:   5646,  7646
+      & / 96.96, 98.95/
+data (smass(36,i),i=1,1)                                                &
+!   NO+:     46
+      & / 30.00/
+data (smass(37,i),i=1,2)                                                &
+!   HOBr:    169,   161
+      & / 95.92, 97.92/
+data (smass(38,i),i=1,2)                                                &
+!   C2H4:    221,   231
+      & / 28.03, 29.03/
+data (smass(39,i),i=1,1)                                                &
+!   CH3OH:   2161
+      & / 32.03/
+data (smass(40,i),i=1,2)                                                &
+!   CH3Br:    219,   211
+      & / 93.94, 95.94/
+data (smass(41,i),i=1,1)                                                &
+!   CH3CN:   2124
+      & / 41.03/
+data (smass(42,i),i=1,1)                                                &
+!   CF4:     29
+      & / 87.99/
+data (smass(43,i),i=1,1)                                                &
+!   C4H2:   2211
+      & / 50.02/
+data (smass(44,i),i=1,1)                                                &
+!   HC3N:   1224
+      & / 51.01/
+data (smass(45,i),i=1,2)                                                &
+!   H2:     11,    12
+      & /  2.02,  3.02/
+data (smass(46,i),i=1,4)                                                &
+!   CS:     22,    24,    32,    23
+      & / 43.97, 45.97, 44.98, 44.97/
+data (smass(47,i),i=1,1)                                                &
+!   SO3:     26
+      & / 79.96/
+
 end block data Isotop
 !**************************************
 SUBROUTINE R1PRNT (V1P,DVP,NLIM,R1,JLO,NPTS,MFILE,IENTER)
@@ -2908,14 +2985,14 @@ SUBROUTINE R1PRNT (V1P,DVP,NLIM,R1,JLO,NPTS,MFILE,IENTER)
 end subroutine R1PRNT
 SUBROUTINE LINF4 (V1L4,V2L4)
 !
-   USE lblparams, ONLY: MXMOL, MXISOTPL
+   USE lblparams, ONLY: MXMOL, MXISOTPL, decode_mol_id
    USE phys_consts, ONLY: radcn2
    USE struct_types
    IMPLICIT REAL*8           (V)
 !
 !     SUBROUTINE LINF4 READS THE LINES AND SHRINKS THE LINES FOR LBLF4
 !
-   COMMON /ISVECT/ ISO_MAX(MXMOL),SMASSI(mxmol,10)
+   COMMON /ISVECT/ ISO_MAX(MXMOL),SMASSI(mxmol,MXISOTPL)
 !
    COMMON /LAMCHN/ ONEPL,ONEMI,EXPMIN,ARGMIN
 !
@@ -2956,7 +3033,7 @@ SUBROUTINE LINF4 (V1L4,V2L4)
 !
    REAL L4TIM,L4TMR,L4TMS,LOTHER
    DIMENSION MEFDP(64)
-   DIMENSION SCOR(42,10),RHOSLF(mxmol),ALFD1(42,10)
+   DIMENSION SCOR(mxmol,MXISOTPL),RHOSLF(mxmol),ALFD1(mxmol,MXISOTPL)
 !
    DIMENSION A(4),B(4),TEMPLC(4)
    DIMENSION IWD(2),IWD3(2),HLINHD(2)
@@ -3071,21 +3148,17 @@ SUBROUTINE LINF4 (V1L4,V2L4)
       GAMMA1 = 0.
       GAMMA2 = 0.
       I = IOUT(J)
-      IFLAG = BUFR%IFLG(I)
       IF (I.LE.0) GO TO 50
-!
-      M = MOD(BUFR%MOL(I),I_100)
-!
-!     ISO=(MOD(BUFR%MOL(I),I_1000)-M)/100   IS PROGRAMMED AS:
-!
-      ISO = MOD(BUFR%MOL(I),I_1000)/100
+      IFLAG = BUFR%IFLG(I)
+      IF (IFLAG.LT.0) GO TO 50  ! coefficient companion, not an ID
+      call decode_mol_id(BUFR%MOL(I), M, ISO)
 !
 !     check if lines are within allowed molecular and isotopic limits
 !
       if (m.gt.mxmol .or. m.lt. 1) then
          call line_exception (1,ipr,h_linf4,m,nmol,iso,iso_max)
          go to 50
-      else if (iso .gt. iso_max(m)) then
+      else if (iso.lt.1 .or. iso.gt.min(iso_max(m),MXISOTPL)) then
          call line_exception (2,ipr,h_linf4,m,nmol,iso,iso_max)
          go to 50
       endif
@@ -3188,6 +3261,12 @@ SUBROUTINE LINF4 (V1L4,V2L4)
          &           shrunk%alfa(ij) = shrunk%alfa(ij) + rhoslf(m)*(hwhmsi-alfa0i)
       end if
 
+! mji - Revise code to skip broadening for incoming lines with flag = -1
+      if(ibrd.gt.0 .and. m.le.mxbrdmol) then
+         if (bufr%brd_mol_flg(m,i).eq.-1) then
+            shrunk%alfa(ij) = hwhmsi
+         end if
+      end if
 !
       IF (IFLAG.EQ.3) SHRUNK%ALFA(IJ) = SHRUNK%ALFA(IJ)* &
          (1.0-GAMMA1*PAVP0-GAMMA2*PAVP2)
@@ -3265,6 +3344,7 @@ subroutine lnfilhd_4(linfil,linfil4,v1,v2)
 !
 !     this subroutine buffers past the file header for LINF4
 !
+   USE lblparams, ONLY: configure_line_ids
    IMPLICIT REAL*8           (V)
 !
    CHARACTER*8      HLINID,BMOLID,HID1
@@ -3301,6 +3381,7 @@ subroutine lnfilhd_4(linfil,linfil4,v1,v2)
    &                MCNTNL,SUMSTR,LINMOL,FLINLO,FLINHI,               &
    &                LINCNT,ILINLC,ILINNL,IREC,IRECTL,HID1
 !
+   CALL configure_line_ids(HLINID(10),IPR,HLINID(9))
    READ (HLINID(7),950) CNEGEPP
    IF (CNEGEPP(8).eq.'^') THEN
       read (lnfil) n_negepp,n_resetepp,xspace
@@ -3751,9 +3832,6 @@ SUBROUTINE RDLIN4 (LINE,IEOF)
    COMMON /R4SUB/ VLO,VHI,ILO,IST,IHI,LIMIN,LIMOUT,ILAST,DPTMN,      &
    &               DPTFC,ILIN4,ILIN4T
    type(LINE_SHRINK)  ::  LINE
-!      COMMON /BUF/ VNU(1250),S(1250),ALFAL(1250),ALFAD(1250),MOL(1250), &
-!     &             SPP(1250)
-!      COMMON /BUF2/ VMIN,VMAX,NREC,NWDS
    COMMON /IFIL/ IRD,IPR,IPU,NOPR,NFHDRF,NPHDRF,NFHDRL,NPHDRL,       &
    &              NLNGTH,KFILE,KPANEL,LINDUM,NFILE,IAFIL,IEXFIL,      &
    &              NLTEFL,LNFIL4,LNGTH4
@@ -3809,7 +3887,6 @@ SUBROUTINE CONVF4 (SHRUNK)  ! VNU,S,ALFAL,ALFAD,MOL,SPP)
    USE struct_types
    IMPLICIT REAL*8           (V)
    type(LINE_SHRINK)  :: SHRUNK
-!      DIMENSION VNU(*),SP(*),ALFAL(*),ALFAD(*),MOL(*),SPP(*)
 !
 !     SUBROUTINE CONVF4 CONVOLVES THE LINE DATA WITH FUNCTION F4
 !
@@ -3898,7 +3975,7 @@ SUBROUTINE CONVF4 (SHRUNK)  ! VNU,S,ALFAL,ALFAD,MOL,SPP)
 !     SPEAK is used for line rejection
       IF (ILNFLG.LE.1) THEN
          FREJ(I) = HNOREJ
-!     No rejection for line-coupled lines (SPP ne. 0)
+!     No rejection for line-coupled lines (SHRUNK%SPP ne. 0)
          IF (SPEAK.LE.(DPTMN+DPTFC*R4(JJ)) .and. shrunk%spp(i).eq.0.)    &
             THEN
             FREJ(I) = HREJ
@@ -4223,7 +4300,8 @@ end subroutine XSREAD
 BLOCK DATA BXSECT
 !     PAN added 08/25/2010, malvarad@aer.com
 !
-   USE lblparams, ONLY: MX_XS
+!     HCHO, CF3CH2CF3, CHF2CH2CF3, NF3, C2F6, SF6 added 05/2020 ipolonsk@aer.com
+   USE lblparams, ONLY: MX_XS, XS_SIZE
    IMPLICIT REAL*8           (V)
 !
 !**   XSNAME=NAMES, ALIAS=ALIASES OF THE CROSS-SECTION MOLECULES
@@ -4241,18 +4319,20 @@ BLOCK DATA BXSECT
 !
    DATA NMODES / 1 /,NPANEL / 0 /,V1XS / 0.0 /,V2XS / 0.0 /,         &
    &     DVXS / 0.0 /,NPTSXS / 0 /
-   DATA XSMAX / 1200*0.0 /
+   DATA XSMAX / XS_SIZE*0.0 /
    DATA (ALIAS(1,I),I=1,mx_xs)/                                      &
-   &    'CLONO2    ', 'HNO4      ', 'CHCL2F    ', 'CCL4      ',       &
-   &    'CCL3F     ', 'CCL2F2    ', 'C2CL2F4   ', 'C2CL3F3   ',       &
-   &    'N2O5      ', 'HNO3      ', 'CF4       ', 'CHCLF2    ',       &
-   &    'CCLF3     ', 'C2CLF5    ', 'NO2       ', 'PAN       ',       &
-   &    'ACET      ', 'CH3CN     ', 'CHF2CF3   ', 'CFH2CF3   ',       &
-   &    'CF3CH3    ', 'CH3CHF2   ', 'CH2F2     ', 'CCl2FCH3  ',       &
-   &    'CH3CClF2  ', 'CHClF2    ', 'CHCl2CF3  ', 'CHCl2C2F5 ',       &
-   &    'C3HCl2F5  ', 'C3HCl2F5  ', 'SO2       ', 'ISOP      ',       &
-   &    'CHF3      ', 'BRO       ', 'HCHO      ', 'CF3CH2CF3 ',       &
-   &    'CHF2CH2CF3', 'NF3       ', 'NF3       ', 'SF6       ' /
+   &    'CLONO2    ', 'HNO4      ', 'CHCL2F    ', 'CCL4      ',       &  !  1 -  4
+   &    'CCL3F     ', 'CCL2F2    ', 'C2CL2F4   ', 'C2CL3F3   ',       &  !  5 -  8
+   &    'N2O5      ', 'HNO3      ', 'CF4       ', 'CHCLF2    ',       &  !  9 - 12
+   &    'CCLF3     ', 'C2CLF5    ', 'NO2       ', 'PAN       ',       &  ! 13 - 16
+   &    'ACET      ', 'CH3CN     ', 'CHF2CF3   ', 'CFH2CF3   ',       &  ! 17 - 20
+   &    'CF3CH3    ', 'CH3CHF2   ', 'CH2F2     ', 'CCl2FCH3  ',       &  ! 21 - 24
+   &    'CH3CClF2  ', 'CHClF2    ', 'CHCl2CF3  ', 'CHCl2C2F5 ',       &  ! 25 - 28
+   &    'C3HCl2F5  ', 'C3HCl2F5  ', 'SO2       ', 'ISOP      ',       &  ! 29 - 32
+   &    'CHF3      ', 'BRO       ', 'HCHO      ', 'CF3CH2CF3 ',       &  ! 33 - 36
+   &    'CHF2CH2CF3', 'NF3       ', 'C2F6      ', 'SF6       ',       &  ! 37 - 40
+   &    'FURAN     ', 'ACETICACI ', 'GLYCOLALD ', 'PROPENE   ',       &  ! 41 - 44
+   &    'OCLO      ', 'NO3       ', 4*' ZZZZZZZZ '/                      ! 45 - 50
    DATA (ALIAS(2,I),I=1,mx_xs)/                                      &
    &    'CLNO3     ', ' ZZZZZZZZ ', 'CFC21     ', ' ZZZZZZZZ ',       &
    &    'CFCL3     ', 'CF2CL2    ', 'C2F4CL2   ', 'C2F3CL3   ',       &
@@ -4263,39 +4343,50 @@ BLOCK DATA BXSECT
    &    'HCFC-142b ', 'HCFC-22   ', 'HCFC-123  ', 'HCFC-124  ',       &
    &    'HCFC-225ca', 'HCFC-225cb', ' ZZZZZZZZ ', 'C5H8      ',       &
    &    'HFC-23    ', 'BRO       ', ' ZZZZZZZZ ', 'HFC-236fa ',       &
-   &    'HFC-245fa ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' /
+   &    'HFC-245fa ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
+   &     10*' ZZZZZZZZ '/
    DATA (ALIAS(3,I),I=1,mx_xs)/                                      &
    &    ' ZZZZZZZZ ', ' ZZZZZZZZ ', 'CFC21     ', ' ZZZZZZZZ ',       &
    &    'CFC11     ', 'CFC12     ', 'CFC114    ', 'CFC113    ',       &
    &    ' ZZZZZZZZ ', ' ZZZZZZZZ ', 'CFC14     ', 'CFC22     ',       &
    &    'CFC13     ', 'CFC115    ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
-   &    'ACETONE   ', 23*' ZZZZZZZZ ' /
+   &    'ACETONE   ', 33*' ZZZZZZZZ ' /
    DATA (ALIAS(4,I),I=1,mx_xs)/                                      &
    &    ' ZZZZZZZZ ', ' ZZZZZZZZ ', 'F21       ', ' ZZZZZZZZ ',       &
    &    'F11       ', 'F12       ', 'F114      ', 'F113      ',       &
    &    ' ZZZZZZZZ ', ' ZZZZZZZZ ', 'F14       ', 'F22       ',       &
    &    'F13       ', 'F115      ',  ' ZZZZZZZZ ', ' ZZZZZZZZ ',      &
-   &    'CH3C(O)CH3', 23*' ZZZZZZZZ ' /
+   &    'CH3C(O)CH3', 33*' ZZZZZZZZ ' /
 !
 !     XSMASS IS MASS OF EACH CROSS-SECTION
 !
 !     note 23 =  mx_xs - 15 = 38 - 15
 
-   DATA XSMASS/                                                      &
-   &      97.46     ,   79.01     ,  102.92     ,  153.82     ,       &
-   &     137.37     ,  120.91     ,  170.92     ,  187.38     ,       &
-   &     108.01     ,   63.01     ,   88.00     ,   86.47     ,       &
-   &     104.46     ,  154.47     ,   45.99     ,  121.05     ,       &
-   &      58.08     ,   41.05     ,  120.02     ,  102.03     ,       &
-   &      84.04     ,   66.05     ,   52.02     ,  116.95     ,       &
-   &     100.50     ,   86.47     ,  152.93     ,  136.48     ,       &
-   &     202.94     ,  202.94     ,   64.06     ,   68.12     ,       &
-   &      70.01     ,  95.903     ,   30.026    ,  152.039    ,       &
-   &     134.05     ,  71.00      ,  138.01     ,  146.06/
-!
-   DATA V1FX / 200*0.0 /,V2FX / 200*0.0 /,DVFX / 200*0.0 /,          &
+   DATA XSMASS/                                                       & 
+   &      97.46     ,   79.01     ,  102.92     ,  153.82     ,       &  !  1 -  4
+   &     137.37     ,  120.91     ,  170.92     ,  187.38     ,       &  !  5 -  8
+   &     108.01     ,   63.01     ,   88.00     ,   86.47     ,       &  !  9 - 12
+   &     104.46     ,  154.47     ,   45.99     ,  121.05     ,       &  ! 13 - 16
+   &      58.08     ,   41.05     ,  120.02     ,  102.03     ,       &  ! 17 - 20
+   &      84.04     ,   66.05     ,   52.02     ,  116.95     ,       &  ! 21 - 24
+   &     100.50     ,   86.47     ,  152.93     ,  136.48     ,       &  ! 25 - 28
+   &     202.94     ,  202.94     ,   64.06     ,   68.12     ,       &  ! 29 - 32
+   &      70.01     ,  95.903     ,   30.026    ,  152.039    ,       &  ! 33 - 36
+   &     134.05     ,  71.00      ,  138.01     ,  146.06     ,       &  ! 37 - 40
+   &      68.075    ,  60.052     ,   60.052    ,   42.081    ,       &  ! 41 - 44
+   &      67.45     ,  62.004     ,   4*0. /                             ! 45 - 50 
+
+!  OClO, ACETICACID, GLYCOLALDE, PROPENE  weights are from 
+!  https://en.wikipedia.org/wiki/Chlorine_dioxide
+!  https://en.wikipedia.org/wiki/Acetic_acid
+!  https://en.wikipedia.org/wiki/Glycolaldehyde
+!  https://en.wikipedia.org/wiki/Propene
+!  https://en.wikipedia.org/wiki/Nitrate
+! 
+!  ATTENTION if mx_xs is changed then 250 has to be replaced with mx_xs*5
+   DATA V1FX / 250*0.0 /,V2FX / 250*0.0 /,DVFX / 250*0.0 /,          &
    &     WXM / mx_xs*0.0 /
-   DATA NTEMPF / 200*0 /,NSPECR / mx_xs*0 /,IXFORM / 200*0 /,        &
+   DATA NTEMPF / 250*0 /,NSPECR / mx_xs*0 /,IXFORM / 250*0 /,        &
    &     NUMXS / 0 /
 !
 end block data BXSECT
@@ -4622,6 +4713,7 @@ SUBROUTINE XSECTM (IFST,IR4)
          ENDIF
          V2X = V1X+ REAL(LIMOUT-1)*DVX
          IF (V2X.GT.V2) V2X = V1X+ REAL(INT((V2-V1X)/DVX)+3)*DVX
+!Matt Alvarado 20150819 Added Yingtao Ma's fix for NPTSX
          NPTSX = ceiling((V2X-V1X)/DVX)+1
       ENDIF
       IFL = 0
@@ -5894,7 +5986,7 @@ Subroutine TIPS_2003 (mol_max,iso_max,temp_lbl,scor)
 !
 !...This program calculates the TIPS by 4-point LaGrange interpolation
 !
-   USE lblparams, ONLY: NMOL => MXMOL, Max_ISO, NT
+   USE lblparams, ONLY: NMOL => MXMOL, Max_ISO, NT, MXISOTPL
 !++
 !     Max_ISO here is the number that TIPS treats: LBLRTM is limited to
 !++
@@ -5906,7 +5998,7 @@ Subroutine TIPS_2003 (mol_max,iso_max,temp_lbl,scor)
 !++:  bd-QT
    COMMON/Temperatures/tdat !mja, 10-27-2011
 
-   dimension iso_max(nmol),scor(42,10)
+   dimension iso_max(nmol),SCOR(NMOL,MXISOTPL)
 
    character*30 stopNgo
 !
@@ -6535,8 +6627,8 @@ Subroutine QT_H2O   (                                             &
    USE lblparams, ONLY: NT
    COMMON/Temperatures/tdat(NT)
 
-   dimension xgj( 6), QofT( 6,119),Q(NT)
-   data xgj/ 1.,1.,6.,6.,6.,36/
+   dimension xgj( 7), QofT( 7,NT),Q(NT)
+   data xgj/ 1.,1.,6.,6.,6.,36,1./
 !...      H2O
 !...        --       161
    data (QofT( 1,J),J=1,119)/ 0.16824E+02, 0.27771E+02, 0.40408E+02, &
@@ -6695,6 +6787,35 @@ Subroutine QT_H2O   (                                             &
    & 0.52595E+06, 0.54005E+06, 0.55444E+06, 0.56914E+06, 0.58415E+06, &
    & 0.59947E+06/
 
+! H2O local isotope 7: 262 (D2-16O); HITRAN global ID 129, gi=1.
+! Total partition sums sampled from https://hitran.org/data/Q/q129.txt
+! Tdat: 60, 85, ..., 3010 K. Values already include nuclear spin statistics.
+   data (QofT(7,J),J=1,NT) / &
+      & 95.97430, 160.03900, 234.25300, 317.41000, 408.67100, &
+      & 507.42400, 613.22500, 725.77400, 844.88700, 970.47900, &
+      & 1102.54000, 1241.14000, 1386.37000, 1538.37000, 1697.31000, &
+      & 1863.38000, 2036.79000, 2217.76000, 2406.55000, 2603.40000, &
+      & 2808.60000, 3022.43000, 3245.19000, 3477.20000, 3718.78000, &
+      & 3970.29000, 4232.07000, 4504.49000, 4787.93000, 5082.78000, &
+      & 5389.45000, 5708.34000, 6039.88000, 6384.50000, 6742.64000, &
+      & 7114.77000, 7501.34000, 7902.84000, 8319.73000, 8752.52000, &
+      & 9201.72000, 9667.82000, 10151.40000, 10652.90000, 11172.90000, &
+      & 11712.00000, 12270.70000, 12849.70000, 13449.40000, 14070.50000, &
+      & 14713.60000, 15379.20000, 16068.10000, 16780.90000, 17518.20000, &
+      & 18280.60000, 19068.90000, 19883.60000, 20725.60000, 21595.50000, &
+      & 22494.00000, 23421.80000, 24379.70000, 25368.50000, 26388.80000, &
+      & 27441.50000, 28527.40000, 29647.20000, 30801.70000, 31991.80000, &
+      & 33218.30000, 34482.10000, 35784.00000, 37124.90000, 38505.70000, &
+      & 39927.30000, 41390.50000, 42896.40000, 44445.80000, 46039.70000, &
+      & 47679.20000, 49365.10000, 51098.40000, 52880.20000, 54711.60000, &
+      & 56593.40000, 58526.90000, 60513.00000, 62552.90000, 64647.60000, &
+      & 66798.20000, 69006.00000, 71272.00000, 73597.40000, 75983.30000, &
+      & 78431.00000, 80941.70000, 83516.60000, 86156.90000, 88863.80000, &
+      & 91638.80000, 94483.00000, 97397.80000, 100384.00000, 103444.00000, &
+      & 106579.00000, 109789.00000, 113077.00000, 116443.00000, 119890.00000, &
+      & 123418.00000, 127029.00000, 130725.00000, 134507.00000, 138377.00000, &
+      & 142335.00000, 146385.00000, 150526.00000, 154761.00000 /
+
    eps=0.01
 !
    gsi = xgj(iso)
@@ -6730,8 +6851,8 @@ Subroutine QT_CO2   (                                             &
    USE lblparams, ONLY: NT
    COMMON/Temperatures/tdat(NT)
 
-   dimension xgj(11), QofT( 11,119),Q(NT)
-   data xgj/ 1.,2.,1.,6.,2.,12.,1.,6.,1.,2.,12./
+   dimension xgj(12), QofT(12,NT),Q(NT)
+   data xgj/ 1.,2.,1.,6.,2.,12.,1.,6.,1.,2.,12.,2./
 !...      CO2
 !...        --       626
    data (QofT( 1,J),J=1,119)/ 0.53642E+02, 0.75947E+02, 0.98292E+02, &
@@ -7020,6 +7141,35 @@ Subroutine QT_CO2   (                                             &
    & 0.23765E+07, 0.24624E+07, 0.25507E+07, 0.26416E+07, 0.27351E+07, &
    & 0.28312E+07, 0.29301E+07, 0.30317E+07, 0.31361E+07, 0.32434E+07, &
    & 0.33537E+07/
+! CO2 local isotope 12: 737 (17O-13C-17O); HITRAN global ID 122, gi=2.
+! Total partition sums sampled from https://hitran.org/data/Q/q122.txt
+! Tdat: 60, 85, ..., 3010 K. Values already include nuclear spin statistics.
+   data (QofT(12,J),J=1,NT) / &
+      & 4100.69000, 5804.68000, 7511.67000, 9231.72000, 10983.80000, &
+      & 12792.00000, 14681.70000, 16677.00000, 18799.80000, 21070.00000, &
+      & 23506.30000, 26126.10000, 28946.30000, 31983.60000, 35254.70000, &
+      & 38776.20000, 42565.40000, 46639.90000, 51017.80000, 55717.80000, &
+      & 60759.30000, 66162.40000, 71947.90000, 78137.40000, 84753.20000, &
+      & 91818.70000, 99357.90000, 107396.00000, 115958.00000, 125071.00000, &
+      & 134763.00000, 145062.00000, 155998.00000, 167602.00000, 179905.00000, &
+      & 192939.00000, 206737.00000, 221336.00000, 236770.00000, 253075.00000, &
+      & 270291.00000, 288455.00000, 307609.00000, 327792.00000, 349048.00000, &
+      & 371419.00000, 394951.00000, 419690.00000, 445683.00000, 472978.00000, &
+      & 501625.00000, 531674.00000, 563178.00000, 596190.00000, 630765.00000, &
+      & 666959.00000, 704830.00000, 744435.00000, 785836.00000, 829093.00000, &
+      & 874269.00000, 921429.00000, 970637.00000, 1021960.00000, 1075470.00000, &
+      & 1131230.00000, 1189320.00000, 1249810.00000, 1312760.00000, 1378270.00000, &
+      & 1446400.00000, 1517230.00000, 1590850.00000, 1667330.00000, 1746760.00000, &
+      & 1829220.00000, 1914800.00000, 2003580.00000, 2095660.00000, 2191130.00000, &
+      & 2290080.00000, 2392590.00000, 2498770.00000, 2608720.00000, 2722530.00000, &
+      & 2840310.00000, 2962140.00000, 3088150.00000, 3218430.00000, 3353080.00000, &
+      & 3492230.00000, 3635970.00000, 3784420.00000, 3937690.00000, 4095890.00000, &
+      & 4259150.00000, 4427580.00000, 4601290.00000, 4780420.00000, 4965070.00000, &
+      & 5155390.00000, 5351480.00000, 5553490.00000, 5761530.00000, 5975740.00000, &
+      & 6196250.00000, 6423190.00000, 6656710.00000, 6896920.00000, 7143980.00000, &
+      & 7398030.00000, 7659200.00000, 7927630.00000, 8203470.00000, 8486870.00000, &
+      & 8777980.00000, 9076930.00000, 9383880.00000, 9698990.00000 / 
+
    eps=0.01
 !
    gsi = xgj(iso)
@@ -8297,8 +8447,8 @@ Subroutine QT_SO2   (                                             &
    USE lblparams, ONLY: NT
    COMMON/Temperatures/tdat(NT)
 
-   dimension xgj( 2), QofT( 2,119),Q(NT)
-   data xgj/ 1.,1./
+   dimension xgj( 4), QofT( 4,NT),Q(NT)
+   data xgj/ 1.,1.,4.,1./
 !...      SO2
 !...        --       626
    data (QofT( 1,J),J=1,119)/ 0.52899E+03, 0.89171E+03, 0.13139E+04, &
@@ -8353,6 +8503,64 @@ Subroutine QT_SO2   (                                             &
    & 0.37074E+07, 0.38324E+07, 0.39608E+07, 0.40925E+07, 0.42276E+07, &
    & 0.43662E+07/
 
+! SO2 local isotope 3: 636 (33S-16O2); HITRAN global ID 137, gi=4.
+! Total partition sums sampled from https://hitran.org/data/Q/q137.txt
+! Tdat: 60, 85, ..., 3010 K. Values already include nuclear spin statistics.
+   data (QofT(3,J),J=1,NT) / &
+      & 2134.24000, 3597.67000, 5301.13000, 7228.75000, 9380.71000, &
+      & 11766.30000, 14399.70000, 17298.00000, 20480.60000, 23969.00000, &
+      & 27786.80000, 31959.50000, 36514.20000, 41480.00000, 46887.60000, &
+      & 52769.20000, 59158.40000, 66090.20000, 73601.40000, 81729.80000, &
+      & 90514.90000, 99997.30000, 110219.00000, 121225.00000, 133058.00000, &
+      & 145767.00000, 159399.00000, 174004.00000, 189632.00000, 206338.00000, &
+      & 224174.00000, 243197.00000, 263465.00000, 285037.00000, 307973.00000, &
+      & 332337.00000, 358192.00000, 385605.00000, 414643.00000, 445376.00000, &
+      & 477875.00000, 512213.00000, 548465.00000, 586708.00000, 627020.00000, &
+      & 669483.00000, 714177.00000, 761188.00000, 810601.00000, 862506.00000, &
+      & 916990.00000, 974148.00000, 1034070.00000, 1096860.00000, 1162610.00000, &
+      & 1231410.00000, 1303390.00000, 1378620.00000, 1457230.00000, 1539330.00000, &
+      & 1625010.00000, 1714400.00000, 1807600.00000, 1904750.00000, 2005940.00000, &
+      & 2111320.00000, 2220990.00000, 2335090.00000, 2453740.00000, 2577070.00000, &
+      & 2705210.00000, 2838310.00000, 2976490.00000, 3119900.00000, 3268670.00000, &
+      & 3422950.00000, 3582890.00000, 3748640.00000, 3920340.00000, 4098150.00000, &
+      & 4282220.00000, 4472720.00000, 4669800.00000, 4873630.00000, 5084360.00000, &
+      & 5302180.00000, 5527250.00000, 5759730.00000, 5999820.00000, 6247680.00000, &
+      & 6503490.00000, 6767450.00000, 7039730.00000, 7320510.00000, 7610010.00000, &
+      & 7908390.00000, 8215870.00000, 8532640.00000, 8858900.00000, 9194860.00000, &
+      & 9540720.00000, 9896690.00000, 10263000.00000, 10639800.00000, 11027400.00000, &
+      & 11425900.00000, 11835700.00000, 12256900.00000, 12689700.00000, 13134400.00000, &
+      & 13591200.00000, 14060400.00000, 14542200.00000, 15036800.00000, 15544500.00000, &
+      & 16065500.00000, 16600100.00000, 17148500.00000, 17711000.00000 /
+
+! SO2 local isotope 4: 628 (16O-32S-18O); HITRAN global ID 138, gi=1.
+! Total partition sums sampled from https://hitran.org/data/Q/q138.txt
+! Tdat: 60, 85, ..., 3010 K. Values already include nuclear spin statistics.
+   data (QofT(4,J),J=1,NT) / &
+      & 1135.46000, 1914.16000, 2820.85000, 3847.54000, 4994.83000, &
+      & 6268.11000, 7675.30000, 9225.91000, 10930.70000, 12801.50000, &
+      & 14851.50000, 17094.50000, 19545.70000, 22221.10000, 25137.60000, &
+      & 28312.80000, 31765.30000, 35514.40000, 39580.30000, 43983.80000, &
+      & 48746.70000, 53891.30000, 59441.00000, 65419.90000, 71852.70000, &
+      & 78765.20000, 86183.90000, 94136.30000, 102650.00000, 111756.00000, &
+      & 121482.00000, 131860.00000, 142921.00000, 154699.00000, 167227.00000, &
+      & 180540.00000, 194672.00000, 209661.00000, 225544.00000, 242360.00000, &
+      & 260147.00000, 278947.00000, 298801.00000, 319750.00000, 341840.00000, &
+      & 365113.00000, 389616.00000, 415396.00000, 442499.00000, 470975.00000, &
+      & 500874.00000, 532246.00000, 565144.00000, 599621.00000, 635731.00000, &
+      & 673529.00000, 713071.00000, 754417.00000, 797624.00000, 842752.00000, &
+      & 889862.00000, 939018.00000, 990282.00000, 1043720.00000, 1099390.00000, &
+      & 1157380.00000, 1217730.00000, 1280530.00000, 1345850.00000, 1413750.00000, &
+      & 1484320.00000, 1557610.00000, 1633720.00000, 1712720.00000, 1794680.00000, &
+      & 1879690.00000, 1967830.00000, 2059170.00000, 2153810.00000, 2251820.00000, &
+      & 2353300.00000, 2458340.00000, 2567010.00000, 2679410.00000, 2795640.00000, &
+      & 2915780.00000, 3039940.00000, 3168200.00000, 3300660.00000, 3437430.00000, &
+      & 3578590.00000, 3724270.00000, 3874550.00000, 4029530.00000, 4189340.00000, &
+      & 4354070.00000, 4523830.00000, 4698740.00000, 4878900.00000, 5064430.00000, &
+      & 5255440.00000, 5452050.00000, 5654370.00000, 5862530.00000, 6076640.00000, &
+      & 6296840.00000, 6523230.00000, 6755950.00000, 6995120.00000, 7240880.00000, &
+      & 7493340.00000, 7752650.00000, 8018940.00000, 8292330.00000, 8572970.00000, &
+      & 8861000.00000, 9156550.00000, 9459760.00000, 9770790.00000 /
+
    eps=0.01
 !
    gsi = xgj(iso)
@@ -8387,8 +8595,8 @@ Subroutine QT_NO2   (                                             &
    USE lblparams, ONLY: NT
    COMMON/Temperatures/tdat(NT)
 
-   dimension xgj( 1), QofT( 1,119),Q(NT)
-   data xgj/ 3./
+   dimension xgj( 3), QofT( 3,NT),Q(NT)
+   data xgj/ 3.,2.,3./
 !...      NO2
 !...        --       646
    data (QofT( 1,J),J=1,119)/ 0.12046E+04, 0.20297E+04, 0.29875E+04, &
@@ -8416,6 +8624,64 @@ Subroutine QT_NO2   (                                             &
    & 0.41976E+07, 0.43393E+07, 0.44846E+07, 0.46337E+07, 0.47867E+07, &
    & 0.49437E+07, 0.51046E+07, 0.52696E+07, 0.54388E+07, 0.56122E+07, &
    & 0.57900E+07/
+
+! NO2 local isotope 2: 656 (15N-16O2); HITRAN global ID 130, gi=2.
+! Total partition sums sampled from https://hitran.org/data/Q/q130.txt
+! Tdat: 60, 85, ..., 3010 K. Values already include nuclear spin statistics.
+   data (QofT(2,J),J=1,NT) / &
+      & 821.85400, 1386.55000, 2042.32000, 2778.88000, 3590.48000, &
+      & 4474.74000, 5431.92000, 6464.16000, 7574.93000, 8768.74000, &
+      & 10050.80000, 11426.80000, 12902.90000, 14485.50000, 16181.00000, &
+      & 17996.20000, 19937.50000, 22011.70000, 24225.30000, 26584.70000, &
+      & 29096.60000, 31767.20000, 34602.80000, 37609.70000, 40794.10000, &
+      & 44162.10000, 48219.90000, 52191.10000, 56411.00000, 60891.40000, &
+      & 65644.50000, 70682.70000, 76018.90000, 81666.00000, 87637.50000, &
+      & 93947.20000, 100609.00000, 107638.00000, 115048.00000, 122854.00000, &
+      & 131073.00000, 139719.00000, 148809.00000, 158360.00000, 168388.00000, &
+      & 178911.00000, 189946.00000, 201511.00000, 213625.00000, 226306.00000, &
+      & 239573.00000, 253447.00000, 267946.00000, 283091.00000, 298904.00000, &
+      & 315404.00000, 332613.00000, 350554.00000, 369248.00000, 388719.00000, &
+      & 408988.00000, 430080.00000, 452019.00000, 474829.00000, 498534.00000, &
+      & 523160.00000, 548733.00000, 575277.00000, 602821.00000, 631390.00000, &
+      & 661012.00000, 691715.00000, 723526.00000, 756475.00000, 790590.00000, &
+      & 825902.00000, 862438.00000, 900231.00000, 939311.00000, 979710.00000, &
+      & 1021460.00000, 1064590.00000, 1109130.00000, 1155130.00000, 1202600.00000, &
+      & 1251590.00000, 1302130.00000, 1354260.00000, 1408000.00000, 1463400.00000, &
+      & 1520500.00000, 1579320.00000, 1639910.00000, 1702310.00000, 1766540.00000, &
+      & 1832660.00000, 1900700.00000, 1970710.00000, 2042710.00000, 2116750.00000, &
+      & 2192880.00000, 2271140.00000, 2351560.00000, 2434190.00000, 2519070.00000, &
+      & 2606250.00000, 2695770.00000, 2787680.00000, 2882020.00000, 2978830.00000, &
+      & 3078170.00000, 3180080.00000, 3284610.00000, 3391800.00000, 3501710.00000, &
+      & 3614380.00000, 3729860.00000, 3848200.00000, 3969460.00000 /
+
+! NO2 local isotope 3: 648 (14N-16O-18O); HITRAN global ID 149, gi=3.
+! Total partition sums sampled from https://hitran.org/data/Q/q149.txt
+! Tdat: 60, 85, ..., 3010 K. Values already include nuclear spin statistics.
+   data (QofT(3,J),J=1,NT) / &
+      & 2571.23000, 4335.76000, 6384.81000, 8686.14000, 11221.50000, &
+      & 13983.10000, 16971.00000, 20190.80000, 23651.60000, 27364.70000, &
+      & 31342.80000, 35599.60000, 40149.20000, 45005.80000, 50184.00000, &
+      & 55698.30000, 61563.20000, 67793.30000, 74402.80000, 81406.10000, &
+      & 89985.50000, 98326.20000, 107223.00000, 116707.00000, 126809.00000, &
+      & 137559.00000, 148991.00000, 161139.00000, 174036.00000, 187718.00000, &
+      & 202222.00000, 217583.00000, 233841.00000, 251033.00000, 269201.00000, &
+      & 288385.00000, 308627.00000, 329969.00000, 352456.00000, 376132.00000, &
+      & 401044.00000, 427238.00000, 454762.00000, 483666.00000, 513999.00000, &
+      & 545813.00000, 579160.00000, 614093.00000, 650667.00000, 688938.00000, &
+      & 728961.00000, 770795.00000, 814499.00000, 860133.00000, 907758.00000, &
+      & 957436.00000, 1009230.00000, 1063210.00000, 1119430.00000, 1177970.00000, &
+      & 1238900.00000, 1302270.00000, 1368170.00000, 1436660.00000, 1507820.00000, &
+      & 1581730.00000, 1658450.00000, 1738070.00000, 1820660.00000, 1906310.00000, &
+      & 1995080.00000, 2087080.00000, 2182370.00000, 2281040.00000, 2383190.00000, &
+      & 2488880.00000, 2598230.00000, 2711300.00000, 2828210.00000, 2949020.00000, &
+      & 3073850.00000, 3202790.00000, 3335930.00000, 3473360.00000, 3615200.00000, &
+      & 3761540.00000, 3912480.00000, 4068120.00000, 4228570.00000, 4393940.00000, &
+      & 4564320.00000, 4739840.00000, 4920600.00000, 5106720.00000, 5298300.00000, &
+      & 5495460.00000, 5698320.00000, 5906990.00000, 6121590.00000, 6342240.00000, &
+      & 6569070.00000, 6802200.00000, 7041740.00000, 7287840.00000, 7540610.00000, &
+      & 7800190.00000, 8066700.00000, 8340280.00000, 8621050.00000, 8909170.00000, &
+      & 9204750.00000, 9507950.00000, 9818890.00000, 10137700.00000, 10464600.00000, &
+      & 10799600.00000, 11143000.00000, 11494900.00000, 11855300.00000 /
 
    eps=0.01
 !
@@ -9119,8 +9385,8 @@ Subroutine QT_OCS   (                                             &
    USE lblparams, ONLY: NT
    COMMON/Temperatures/tdat(NT)
 
-   dimension xgj( 5), QofT( 5,119),Q(NT)
-   data xgj/ 1.,1.,2.,4.,1./
+   dimension xgj( 6), QofT( 6,NT),Q(NT)
+   data xgj/ 1.,1.,2.,4.,1.,2./
 !...      OCS
 !...        --       622
    data (QofT( 1,J),J=1,119)/ 0.20609E+03, 0.29199E+03, 0.37861E+03, &
@@ -9252,6 +9518,35 @@ Subroutine QT_OCS   (                                             &
    & 0.81982E+06, 0.85100E+06, 0.88313E+06, 0.91622E+06, 0.95031E+06, &
    & 0.98541E+06, 0.10216E+07, 0.10587E+07, 0.10970E+07, 0.11364E+07, &
    & 0.11769E+07/
+
+! OCS local isotope 6: 634 (16O-13C-34S); HITRAN global ID 135, gi=2.
+! Total partition sums sampled from https://hitran.org/data/Q/q135.txt
+! Tdat: 60, 85, ..., 3010 K. Values already include nuclear spin statistics.
+   data (QofT(6,J),J=1,NT) / &
+      & 423.66400, 600.16300, 778.34000, 961.48400, 1153.94000, &
+      & 1360.17000, 1584.28000, 1830.05000, 2100.91000, 2400.13000, &
+      & 2730.85000, 3096.21000, 3499.35000, 3943.50000, 4431.99000, &
+      & 4968.26000, 5555.91000, 6198.71000, 6900.59000, 7665.65000, &
+      & 8498.21000, 9402.76000, 10384.00000, 11446.90000, 12596.60000, &
+      & 13838.30000, 15177.80000, 16620.80000, 18173.40000, 19841.80000, &
+      & 21632.70000, 23552.80000, 25609.20000, 27809.20000, 30160.40000, &
+      & 32670.70000, 35348.20000, 38201.30000, 41238.70000, 44469.50000, &
+      & 47903.00000, 51548.80000, 55416.80000, 59517.20000, 63860.70000, &
+      & 68458.00000, 73320.60000, 78459.80000, 83887.60000, 89616.30000, &
+      & 95658.50000, 102027.00000, 108736.00000, 115797.00000, 123227.00000, &
+      & 131038.00000, 139247.00000, 147867.00000, 156915.00000, 166407.00000, &
+      & 176360.00000, 186789.00000, 197713.00000, 209149.00000, 221115.00000, &
+      & 233629.00000, 246712.00000, 260381.00000, 274658.00000, 289561.00000, &
+      & 305113.00000, 321334.00000, 338246.00000, 355870.00000, 374230.00000, &
+      & 393349.00000, 413249.00000, 433955.00000, 455491.00000, 477882.00000, &
+      & 501153.00000, 525330.00000, 550440.00000, 576507.00000, 603560.00000, &
+      & 631626.00000, 660734.00000, 690910.00000, 722184.00000, 754586.00000, &
+      & 788144.00000, 822888.00000, 858850.00000, 896059.00000, 934547.00000, &
+      & 974345.00000, 1015480.00000, 1058000.00000, 1101920.00000, 1147280.00000, &
+      & 1194110.00000, 1242450.00000, 1292320.00000, 1343770.00000, 1396830.00000, &
+      & 1451530.00000, 1507900.00000, 1565990.00000, 1625820.00000, 1687430.00000, &
+      & 1750860.00000, 1816140.00000, 1883310.00000, 1952400.00000, 2023450.00000, &
+      & 2096490.00000, 2171570.00000, 2248710.00000, 2327950.00000 /
 
    eps=0.01
 !
@@ -10341,8 +10636,8 @@ Subroutine QT_HCOOH (                                             &
    USE lblparams, ONLY: NT
    COMMON/Temperatures/tdat(NT)
 
-   dimension xgj( 1), QofT( 1,119),Q(NT)
-   data xgj/ 4./
+   dimension xgj( 2), QofT( 2,NT),Q(NT)
+   data xgj/ 4.,8./
 !...    HCOOH
 !...        --       126
    data (QofT( 1,J),J=1,119)/ 0.31899E+04, 0.53773E+04, 0.79205E+04, &
@@ -10370,6 +10665,35 @@ Subroutine QT_HCOOH (                                             &
    & 0.75159E+09, 0.80430E+09, 0.86034E+09, 0.91992E+09, 0.98324E+09, &
    & 0.10505E+10, 0.11219E+10, 0.11977E+10, 0.12782E+10, 0.13635E+10, &
    & 0.14540E+10/
+
+! HCOOH local isotope 2: 136 (H-13C-16O-16O-H); HITRAN global ID 150, gi=8.
+! Total partition sums sampled from https://hitran.org/data/Q/q150.txt
+! Tdat: 60, 85, ..., 3010 K. Values already include nuclear spin statistics.
+   data (QofT(2,J),J=1,NT) / &
+      & 6463.90000, 10890.90000, 16033.90000, 21835.70000, 28300.00000, &
+      & 35480.60000, 43469.70000, 52389.70000, 62389.10000, 73640.50000, &
+      & 86340.90000, 100712.00000, 117004.00000, 135495.00000, 156497.00000, &
+      & 180357.00000, 207463.00000, 238247.00000, 273188.00000, 312821.00000, &
+      & 357739.00000, 408601.00000, 466139.00000, 531163.00000, 604570.00000, &
+      & 687351.00000, 780604.00000, 885539.00000, 1003490.00000, 1135930.00000, &
+      & 1284470.00000, 1450890.00000, 1637150.00000, 1845390.00000, 2077960.00000, &
+      & 2337420.00000, 2626610.00000, 2948580.00000, 3306710.00000, 3704660.00000, &
+      & 4146420.00000, 4636340.00000, 5179160.00000, 5780040.00000, 6444560.00000, &
+      & 7178790.00000, 7989330.00000, 8883310.00000, 9868460.00000, 10953100.00000, &
+      & 12146400.00000, 13458000.00000, 14898500.00000, 16479300.00000, 18212700.00000, &
+      & 20111800.00000, 22191000.00000, 24465500.00000, 26951800.00000, 29667600.00000, &
+      & 32632000.00000, 35865200.00000, 39389300.00000, 43227700.00000, 47405400.00000, &
+      & 51949400.00000, 56888500.00000, 62253400.00000, 68077100.00000, 74394700.00000, &
+      & 81243700.00000, 88664200.00000, 96698800.00000, 105393000.00000, 114796000.00000, &
+      & 124958000.00000, 135935000.00000, 147785000.00000, 160571000.00000, 174358000.00000, &
+      & 189217000.00000, 205221000.00000, 222452000.00000, 240991000.00000, 260928000.00000, &
+      & 282358000.00000, 305381000.00000, 330101000.00000, 356632000.00000, 385091000.00000, &
+      & 415605000.00000, 448305000.00000, 483332000.00000, 520833000.00000, 560965000.00000, &
+      & 603893000.00000, 649791000.00000, 698843000.00000, 751242000.00000, 807192000.00000, &
+      & 866909000.00000, 930618000.00000, 998559000.00000, 1070980000.00000, 1148150000.00000, &
+      & 1230350000.00000, 1317860000.00000, 1411000000.00000, 1510080000.00000, 1615450000.00000, &
+      & 1727460000.00000, 1846490000.00000, 1972930000.00000, 2107190000.00000, 2249700000.00000, &
+      & 2400920000.00000, 2561320000.00000, 2731400000.00000, 2911680000.00000 /
 
    eps=0.01
 !

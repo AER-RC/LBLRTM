@@ -74,7 +74,7 @@ SUBROUTINE NONLTE(MPTS)
    &              NLTEFL,LNFIL4,LNGTH4
    COMMON /R4SUB/ VLOF4,VHIF4,ILOF4,IST,IHIF4,LIMIN4,LIMOUT,ILAST,   &
    &               DPTMN4,DPTFC4,ILIN4,ILIN4T
-   COMMON /ISVECT/ ISO_MAX(MXMOL),SMASSI(mxmol,10)
+   COMMON /ISVECT/ ISO_MAX(MXMOL),SMASSI(mxmol,MXISOTPL)
    common /cmol_nam/ cmol(mxmol),cspc(mxspc)
    CHARACTER*6  CMOL,CSPC
 !
@@ -815,8 +815,8 @@ SUBROUTINE HIRACQ (MPTS)
    &              NLTEFL,LNFIL4,LNGTH4
 !
 !
-   COMMON /ISVECT/ ISO_MAX(MXMOL),SMASSI(mxmol,10)
-   COMMON /LNC1/ RHOSLF(mxmol),ALFD1(42,10),SCOR(42,10),ALFMAX,      &
+   COMMON /ISVECT/ ISO_MAX(MXMOL),SMASSI(mxmol,MXISOTPL)
+   COMMON /LNC1/ RHOSLF(mxmol),ALFD1(mxmol,MXISOTPL),SCOR(mxmol,MXISOTPL),ALFMAX,      &
    &              BETACR,DELTMP,DPTFC,DPTMN,XKT,NMINUS,NPLUS,NLIN,    &
    &              LINCNT,NCHNG,SUMALF,SUMZET,TRATIO,RHORAT,PAVP0,     &
    &              PAVP2,RECTLC,TMPDIF,ILC
@@ -1365,6 +1365,7 @@ SUBROUTINE LNCORQ (NLNCR,IHI,ILO,MEFDP)
    USE lblparams
 !      include 'lblparams.inc'
    USE struct_types, ONLY: mxbrdmol, nlinerec
+   use lblparams, only: decode_mol_id
    IMPLICIT REAL*8           (V)
 !
    CHARACTER*1 FREJ(nlinerec),HREJ,HNOREJ
@@ -1407,9 +1408,9 @@ SUBROUTINE LNCORQ (NLNCR,IHI,ILO,MEFDP)
 
    COMMON /VBNLTE/ RATSTATE(MAXSTATE*Max_ISO,MXMOL),NUMSTATE(MXMOL)
 !
-   COMMON /ISVECT/ ISO_MAX(MXMOL),SMASSI(mxmol,10)
+   COMMON /ISVECT/ ISO_MAX(MXMOL),SMASSI(mxmol,MXISOTPL)
 !
-   COMMON /LNC1/ RHOSLF(mxmol),ALFD1(42,10),SCOR(42,10),ALFMAX,      &
+   COMMON /LNC1/ RHOSLF(mxmol),ALFD1(mxmol,MXISOTPL),SCOR(mxmol,MXISOTPL),ALFMAX,      &
    &              BETACR,DELTMP,DPTFC,DPTMN,XKT,NMINUS,NPLUS,NLIN,    &
    &              LINCNT,NCHNG,SUMALF,SUMZET,TRATIO,RHORAT,PAVP0,     &
    &              PAVP2,RECTLC,TMPDIF,ILC
@@ -1477,22 +1478,17 @@ SUBROUTINE LNCORQ (NLNCR,IHI,ILO,MEFDP)
       GAMMA1 = 0.
       GAMMA2 = 0.
       I = IOUT(J)
+      IF (I.LE.0) GO TO 30
       IFLAG = IFLG(I)
-      MFULL=MOL(I)
-!           Molecule number for this line, last 2 digits of MFULL
-      M = MOD(MOL(I),I_100)
-!
-!     ISO=(MOD(MOL(I),1000)-M)/100   IS PROGRAMMED AS:
-!
-!           Isotope number for this line, 3rd digit from right of MFULL
-      ISO = MOD(MOL(I),I_1000)/100
+      IF (IFLAG.LT.0) GO TO 30  ! coefficient companion, not an ID
+      call decode_mol_id(MOL(I), M, ISO, NLOW, NUPP)
 !
 !     check if lines are within allowed molecular and isotopic limits
 !
       if (m.gt.mxmol .or. m.lt. 1) then
          call line_exception (1,ipr,h_lncor1,m,nmol,iso,iso_max)
          go to 25
-      else if (iso .gt. iso_max(m)) then
+      else if (iso.lt.1 .or. iso.gt.min(iso_max(m),MXISOTPL)) then
          call line_exception (2,ipr,h_lncor1,m,nmol,iso,iso_max)
          go to 25
       endif
@@ -1627,12 +1623,9 @@ SUBROUTINE LNCORQ (NLNCR,IHI,ILO,MEFDP)
       SRAD(I)=0.0
 !
 ! ---from nlte:
-      IF (MFULL.GE.1000) THEN
+      IF (NLOW.NE.0 .OR. NUPP.NE.0) THEN
          FREQ=VNU(I)
-!              NLOW is 4th and 5th digit from right of MFULL
-         NLOW=MOD(MFULL/1000,100)
-!              NUPP is 6th and 7th digit from right of MFULL
-         NUPP=MFULL/100000
+         IF (ISO.GT.Max_ISO .OR. MAX(NLOW,NUPP).GT.MAXSTATE) ERROR STOP 'NLTE state index exceeds capacity'
          RLOW=1.0
          RUPP=1.0
          DELTA=EXP(-FREQ/XKT)
@@ -2174,12 +2167,13 @@ SUBROUTINE LINF4Q (V1L4,V2L4)
    USE phys_consts, ONLY: radcn2
    USE lblparams
    USE struct_types
+   USE lblparams, only: decode_mol_id
 !
    IMPLICIT REAL*8           (V)
 !
 !     SUBROUTINE LINF4 READS THE LINES AND SHRINKS THE LINES FOR LBLF4
 !
-   COMMON /ISVECT/ ISO_MAX(MXMOL),SMASSI(mxmol,10)
+   COMMON /ISVECT/ ISO_MAX(MXMOL),SMASSI(mxmol,MXISOTPL)
 !
    COMMON /LAMCHN/ ONEPL,ONEMI,EXPMIN,ARGMIN
 !
@@ -2228,7 +2222,7 @@ SUBROUTINE LINF4Q (V1L4,V2L4)
 !
    REAL L4TIM,L4TMR,L4TMS,LOTHER
    DIMENSION MEFDP(64)
-   DIMENSION SCOR(42,10),RHOSLF(mxmol),ALFD1(42,10)
+   DIMENSION SCOR(mxmol,MXISOTPL),RHOSLF(mxmol),ALFD1(mxmol,MXISOTPL)
    DIMENSION A(4),B(4),TEMPLC(4)
 !      DIMENSION ALFAL(1250),ALFAD(1250),A(4),B(4),TEMPLC(4)
    DIMENSION RCDHDR(2),IWD(2),IWD3(2),HLINHD(2) !,AMOLB(250)
@@ -2344,22 +2338,17 @@ SUBROUTINE LINF4Q (V1L4,V2L4)
       GAMMA1 = 0.
       GAMMA2 = 0.
       I = IOUT(J)
-      IFLAG = BUFR%IFLG(I)
       IF (I.LE.0) GO TO 50
-!
-      MFULL = BUFR%MOL(I)
-      M = MOD(BUFR%MOL(I),I_100)
-!
-!     ISO=(MOD(BUFR%MOL(I),I_1000)-M)/100   IS PROGRAMMED AS:
-!
-      ISO = MOD(BUFR%MOL(I),I_1000)/100
+      IFLAG = BUFR%IFLG(I)
+      IF (IFLAG.LT.0) GO TO 50  ! coefficient companion, not an ID
+      call decode_mol_id(BUFR%MOL(I), M, ISO, NLOW, NUPP)
 !
 !     check if lines are within allowed molecular and isotopic limits
 !
       if (m.gt.mxmol .or. m.lt. 1) then
          call line_exception (1,ipr,h_linf4,m,nmol,iso,iso_max)
          go to 50
-      else if (iso .gt. iso_max(m)) then
+      else if (iso.lt.1 .or. iso.gt.min(iso_max(m),MXISOTPL)) then
          call line_exception (2,ipr,h_linf4,m,nmol,iso,iso_max)
          go to 50
       endif
@@ -2479,9 +2468,8 @@ SUBROUTINE LINF4Q (V1L4,V2L4)
 !
 !     PICK OUT MOLECULAR TYPES WITH VIBRATIONAL STATES
 !
-      IF(NUMSTATE(M).GT.0) THEN
-         NLOW=MOD(MFULL/1000,100)
-         NUPP=MFULL/100000
+      IF (NUMSTATE(M).GT.0 .AND. (NLOW.NE.0 .OR. NUPP.NE.0)) THEN
+         IF (ISO.GT.Max_ISO .OR. MAX(NLOW,NUPP).GT.MAXSTATE) ERROR STOP 'NLTE state index exceeds capacity'
 !             DELTA=EXP(-FREQ/XKT)
 !     xkt=tave/radcn2=1/beta
          DELTA=EXP(-FREQ*BETA)

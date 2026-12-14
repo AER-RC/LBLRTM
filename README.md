@@ -21,7 +21,7 @@
 	2. [Layer numbering scheme](#laynum)
 	3. [Output files for LBLRTM](#lblout)
 	4. [Sequence for running LBLRTM](#lblseq)
-7. [Tests](#tests)
+7. [Examples](#examples)
 8. [Frequently Asked Questions](#faq)
 
 # Introduction <a name="intro"></a>
@@ -34,13 +34,11 @@ LBLRTM uses the line parameters and [MT_CKD continuum](https://github.com/AER-RC
 
 | LBLRTM Release | MT_CKD Release | Line File |
 | :---: | :---: | :---: |
-| [v12.16](https://github.com/AER-RC/LBLRTM/releases/tag/v12.16) | [4.2](https://github.com/AER-RC/MT_CKD/releases/tag/4.2) | [v3.8.1](https://zenodo.org/record/4019178/files/aer_v_3.8.1.tar.gz?download=1) |
+| [v12.17](https://github.com/AER-RC/LBLRTM/releases/tag/v12.17) | [4.3](https://github.com/AER-RC/MT_CKD/releases/tag/4.3) | [v3.8.1](https://zenodo.org/record/4019178/files/aer_v_3.8.1.tar.gz?download=1) |
 
 Note that building LBLRTM_v12.14 and later requires using the netCDF libraries and setting the path to their location in the file addlibs.inc in the /build directory.
 
 If any build or run issues occur, please [create an issue](https://github.com/AER-RC/LBLRTM/issues) or contact the [AER-RC Group](https://github.com/AER-RC).
-
-[Add plantUML diagram]
 
 For more, please see the [Wiki page](https://github.com/AER-RC/LBLRTM/wiki/)
 
@@ -67,19 +65,19 @@ git submodule update
 
 in the `LBLRTM` directory.
 
-Currently, the latest release is LBLRTM v12.16, and it is recommended that this be the version that users clone and checkout (rather than the `master` branch). To do this, one needs to simply checkout the `v12.16` tag:
+Currently, the latest release is LBLRTM v12.17, and it is recommended that this be the version that users clone and checkout (rather than the `master` branch). To do this, one needs to simply checkout the `v12.17` tag:
 
 ```
-git checkout tags/v12.16
+git checkout tags/v12.17
 ```
 
 No releases before v12.9 are available via GitHub, but they can be requested by contacting the [AER-RC Group](https://github.com/AER-RC). For information on previous releases, please visit the [What's New Wiki page](https://github.com/AER-RC/LBLRTM/wiki/What's-New).
 
-Instead of cloning, users can also download an LBLRTM [tarball](https://github.com/AER-RC/LBLRTM/archive/v12.16.zip) and unpack it:
+Instead of cloning, users can also download an LBLRTM [tarball](https://github.com/AER-RC/LBLRTM/archive/v12.17.zip) and unpack it:
 
 ```
-tar xvf lblrtm_v12.16.tar.gz
-mv LBLRTM-12.16/ lblrtm
+tar xvf lblrtm_v12.17.tar.gz
+mv LBLRTM-12.17/ lblrtm
 ```
 
 Though not necessary, the move to `lblrtm` is for consistency with previous release packages and the associated documentation.
@@ -191,7 +189,7 @@ Note that a limited amount of spectral output information may also be put in the
 
 # Instructions and Tips for Running LNFL <a name="runlnfl"></a>
 
-LNFL is used to generate a unformatted file (`TAPE3`) of all the line parameters required by LBLRTM.
+LNFL is used to generate a unformatted file (`TAPE3`) of all the line parameters required by LBLRTM. While LNFL can provide the parameters for speed dependence calculations, these will be ignored by LBLRTM, as it cannot model speed dependence effects.
 
 ## Input files for LNFL <a name="lnflin"></a>
 
@@ -224,7 +222,7 @@ LBLRTM is used to generate line-by-line upwelling and downwelling transmittances
 
 The spectral interval (_v<sub>1</sub>_, _v<sub>2</sub>_) for any LBLRTM run must not exceed 2000 cm<sup>-1</sup> (see instruction manual).
 
-Other input files are required if you are using the solar source function, cross sections, surface emissivity, etc. See the LBLRTM instruction manual and provide example.
+Other input files are required if you are using the solar source function, cross sections or surface emissivity. See the LBLRTM instruction manual and provided examples.
 
 ## Layer numbering scheme <a name="laynum"></a>
 
@@ -247,9 +245,9 @@ Unformatted optical depth files can be requested in the LBLRTM using options spe
 * Edit any parameters necessary in the input file `TAPE5`.
 * Run the LBLRTM executable.
 
-# Tests <a name="tests"></a>
+# Examples <a name="examples"></a>
 
-As of LBLRTM v12.10, a [run example package](https://github.com/AER-RC/LBLRTM/releases/tag/v12.16/lblrtm_v12.16.examples.tar) is provided separately from the code repository. It can be used to validate building and running of the model for select atmospheric specifications and model configurations. See `README.setup` in top level of the package for further direction.
+As of LBLRTM v12.10, a [run example package](https://github.com/AER-RC/LBLRTM/releases/tag/v12.17/lblrtm_v12.17.examples.tar) is provided separately from the code repository. It can be used to validate building and running of the model for select atmospheric specifications and model configurations. See `README.setup` in top level of the package for further direction.
 
 
 # Frequently Asked Questions <a name="faq"></a>
@@ -325,10 +323,12 @@ Line coupling parameters are utilized in LBLRTM for O<sub>2</sub>, CO<sub>2</sub
 
 10. **What is the appropriate reference for LBLRTM calculations in journal articles and presentations?**
 
-Clough SA, Shephard MW, Mlawer EJ, Delamere JS, Iacono MJ, Cady-Pereira K, Boukabara S, Brown PD.Atmospheric radiative transfer modeling: a summary of the AER codes • SHORT COMMUNICATION• _J Quant. Spectrosc. and Radiat Transfer_, **91**, 233-244 (2005).
+Refer to the [References Wiki Page](https://github.com/AER-RC/LBLRTM/wiki/References-and-Publications) for the complete list of references.
 
-Also, please refer to the [References Wiki Page](https://github.com/AER-RC/LBLRTM/wiki/References-and-Publications) for the complete list of references.
+11. **What is the appropriate reference for the LBLRTM software?**
 
-11. **How do you calculate fluxes?**
+Refer to the [References Wiki Page](https://github.com/AER-RC/LBLRTM/wiki/References-and-Publications) for the complete software reference.
+
+13. **How do you calculate fluxes?**
 
 Source code and instructions available: [RADSUM](http://rtweb.aer.com/radsum_frame.html)
