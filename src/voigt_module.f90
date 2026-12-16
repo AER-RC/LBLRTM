@@ -287,7 +287,11 @@ FUNCTION SDVOIGT(DELTNU,ALPHAL,ALPHAD,SDEP)
          !Boone et al., 2011, Eq. 12
          temp = sqrt(alfadelta**2 + beta**2) !"temp" means temporary, used below
          !Real part of z1, z2, Boone et al., 2011, Eq. 12
-         x1 = (1.0/sqrt(2.0))*sqrt(temp+alfadelta)-sqrt(delta)
+         ! = Re sqrt(alfadelta + i*beta) - sqrt(delta), written without subtracting
+         ! two nearly equal numbers (delta >> alfa when alphaL << alphaD; single precision)
+         x1 = (alfa + beta**2/(2.0*(temp+alfadelta))) / &
+              ((1.0/sqrt(2.0))*sqrt(temp+alfadelta) + sqrt(delta))
+
          ! Im sqrt(alfadelta + i*beta) = beta / (2*Re sqrt(...)): no sqrt of a
          ! rounding-negative number when beta ~ 0 (line centre)
          y1 = beta / (sqrt(2.0)*sqrt(temp+alfadelta))
