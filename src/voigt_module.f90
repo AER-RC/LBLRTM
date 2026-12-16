@@ -105,8 +105,7 @@ Subroutine LSF_VOIGT(DV, VNU, SP, SPPSP, RECALF, ALPHAD, ALPHAL, VFT, &
    ! real, parameter    :: DVR2 = 4.*DV
    ! real, parameter    :: DVR3 = 16.*DV
 
-   real*8  :: X
-   real    :: X0
+   real*8  :: X,X0
    logical :: lineCoupling
    real :: QFN
    QFN(X, X0, DV) = (DV**2 + 2.*X0**2 - x**2)/(DV**2 + X0**2)
@@ -289,10 +288,12 @@ FUNCTION SDVOIGT(DELTNU,ALPHAL,ALPHAD,SDEP)
          temp = sqrt(alfadelta**2 + beta**2) !"temp" means temporary, used below
          !Real part of z1, z2, Boone et al., 2011, Eq. 12
          x1 = (1.0/sqrt(2.0))*sqrt(temp+alfadelta)-sqrt(delta)
+         ! Im sqrt(alfadelta + i*beta) = beta / (2*Re sqrt(...)): no sqrt of a
+         ! rounding-negative number when beta ~ 0 (line centre)
+         y1 = beta / (sqrt(2.0)*sqrt(temp+alfadelta))
          x2 = x1+2.0*sqrt(delta)
 
          !Imag part of z1, z2, Boone et al., 2011, Eq. 12
-         y1 = sign(sqrt((temp-delta-alfa)/2.0), beta)
          ! y2 = y1
 
          !---CALL the modified Humlicek subroutine to calc speed dependent Voigt
@@ -450,7 +451,7 @@ function get_region(y, x) result(r)
    ELSE IF (s >= 6.0) THEN
       r = 2
    ELSE 
-      IF (y < x) THEN
+      IF (y < xx1) THEN   ! Humlicek (1982): region IV when y < 0.195*|x| - 0.176
          r = 4
       ELSE
          r = 3
@@ -619,7 +620,8 @@ end function get_region
       real*8  :: dVNU3 
       real*8  :: VNU_SHIFT
 
-      real :: QFN, X, X0 
+      real :: QFN 
+      real*8 :: X, X0
       QFN(X, X0, DV) = (DV**2 +2.*X0**2 - x**2)/(DV**2+X0**2)
 
       CLC1 =  4./( REAL(NX1-1))
