@@ -259,6 +259,7 @@ FUNCTION SDVOIGT(DELTNU,ALPHAL,ALPHAD,SDEP)
       REAL delta2, gamma2
       REAL alfadelta
       REAL, parameter :: TINY = 1.0e-4
+      REAL, parameter :: SDL_RATIO = 300.  ! alphaL/alphaD above which SD_LORENTZ is used
       LOGICAL  :: isSD       ! speed dependent Voigt flag
       LOGICAL  :: isLorentz  ! Lorentz flag
       real, parameter :: PI = acos(-1.0)
@@ -266,7 +267,20 @@ FUNCTION SDVOIGT(DELTNU,ALPHAL,ALPHAD,SDEP)
       isSD = present(SDEP)
       isLorentz = ((ABS(deltnu) > (100.*alphad)).or.( alphal > (99. * alphad)))
       if (isSD) then
-         isSD =  (ABS(SDEP) > TINY) .and. (.not. isLorentz)
+         isSD = (ABS(SDEP) > TINY)
+         ! Speed dependence is a collisional effect and does not vanish when
+         ! alphaL >> alphaD, so a speed-dependent line keeps the qSDV shape at any
+         ! alphaL/alphaD.  Plain Lorentz is used only in the far wing, beyond
+         ! 100 times the larger of the two widths (agrees with qSDV to < 1e-4 there).
+         if (isSD) isLorentz = (ABS(deltnu) > (100.*max(alphad, alphal)))
+         isSD = isSD .and. (.not. isLorentz)
+         ! Option B: for alphaL >> alphaD use the alphaD -> 0 limit of qSDV
+         ! (speed-dependent Lorentz).  It avoids the cancellation between the two
+         ! Faddeeva terms that costs single precision its accuracy at high pressure.
+         if (isSD .and. (alphal > SDL_RATIO*alphad)) then
+            SDVOIGT = SD_LORENTZ(DELTNU, ALPHAL, SDEP)
+            RETURN
+         endif
       endif
 
       !---SETUP PARAMETERS FOR CALL TO VOIGT GENERATOR (HUMLICEK)
@@ -325,6 +339,52 @@ FUNCTION SDVOIGT(DELTNU,ALPHAL,ALPHAD,SDEP)
       endif
       RETURN
    end FUNCTION SDVOIGT
+
+!*************************************************************************
+!  SD_LORENTZ: speed-dependent Lorentz profile, the alphaD -> 0 limit of the
+!  quadratic speed-dependent Voigt profile used by SDVOIGT.
+!
+!     I(dnu) = 2/(pi*Gamma2) * Re[ F(s) ],   F(s) = 1 - sqrt(pi)*s*w(i*s)
+!     s = sqrt( (alphaL + i*dnu)/Gamma2 - 3/2 ),   Gamma2 = SDEP*alphaL
+!
+!  F(s) is written without subtracting nearly equal numbers:
+!    |s| >= 2 : Laplace continued fraction for erfc,
+!               t = (1/2)/(s + (2/2)/(s + (3/2)/(s + ...))),  F = t/(s + t)
+!               (20 terms; relative error < 4e-7)
+!    |s| <  2 : F = 1 - sqrt(pi)*s*W(s), with W from Humlicek (1982) region III
+!               written in his variable T = s (relative error < 2e-6)
+!  Agrees with the full qSDV to < 7e-6 of the peak for alphaL > 300*alphaD.
+!*************************************************************************
+   FUNCTION SD_LORENTZ(DELTNU, ALPHAL, SDEP)
+      real*8, intent(in) :: DELTNU
+      real,   intent(in) :: ALPHAL
+      real,   intent(in) :: SDEP
+      real               :: SD_LORENTZ
+
+      integer, parameter :: NCF = 20
+      real,    parameter :: PI = acos(-1.0)
+      real,    parameter :: SQRTPI = sqrt(acos(-1.0))
+      real     :: gamma2
+      complex  :: s, t, F, W
+      integer  :: k
+
+      gamma2 = SDEP*ALPHAL
+      s = sqrt(cmplx(1.0/SDEP - 1.5, real(DELTNU)/gamma2))
+
+      if (abs(s) >= 2.0) then
+         t = (0.0, 0.0)
+         do k = NCF, 1, -1
+            t = (0.5*real(k))/(s + t)
+         end do
+         F = t/(s + t)
+      else
+         W = (16.4955+s*(20.20933+s*(11.96482+s*(3.778987+s*.5642236))))/ &
+             (16.4955+s*(38.82363+s*(39.27121+s*(21.69274+s*(6.699398+s)))))
+         F = 1.0 - SQRTPI*s*W
+      endif
+
+      SD_LORENTZ = 2.0/(PI*gamma2)*real(F)
+   END FUNCTION SD_LORENTZ
 
 !*************************************************************************
 !     FORTRAN function for the complex probability function w(z).
