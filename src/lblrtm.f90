@@ -2912,7 +2912,6 @@ end subroutine EXPINT
                            wk(m) = w1(m) 
                            enddo 
                                                                         
-                           sample = 4. 
                                                                         
                            wtot = wbroad 
                            do m=1,nmol 
@@ -3243,7 +3242,6 @@ end subroutine EXPINT
                            wk(m) = w1(m) 
                            enddo 
                                                                         
-                           sample = 4. 
                                                                         
                            wtot = wbroad 
                            do m=1,nmol 
