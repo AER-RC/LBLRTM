@@ -46,6 +46,14 @@ endif
 # Set directory for object files.  
 OBJPATH = ${PRODUCT}_$(VERSION)_$(PLTFRM)_$(FC_TYPE)_$(P_TYPE).obj
 
+# Size (bytes) of Fortran blank common ___BLNK__ required by lblatm.o/lbllow.o.
+# 144026 default integer words; see src/blank_common.c (macOS issue #82).
+BLANK_COMMON_BYTES = 576104
+ifeq ($(P_TYPE),dbl)
+   BLANK_COMMON_BYTES = 1152208
+endif
+BLANK_COMMON_OBJ = $(OBJPATH)/blank_common.o
+
 # Set directory containing source files, relative to directory from which
 # you are executing the makefile
 SRCPATH = ../src
@@ -121,6 +129,10 @@ $(OBJPATH)/fftscn_dbl.o:	$(SRCPATH)/fftscn_dbl.f90
 	$(FC) -c $(FCFLAG) -I$(SRCPATH) $< -o $@
 $(OBJPATH)/$(UTIL_OBJ):	$(SRCPATH)/$(UTIL_FILE)
 	$(FC) -c $(FCFLAG) -I$(SRCPATH) $< -o $@
+
+# Full-size definition of Fortran blank common for the macOS linker.
+$(BLANK_COMMON_OBJ):	$(SRCPATH)/blank_common.c
+	cc -O2 -fno-common -DLBLRTM_BLANK_COMMON_BYTES=$(BLANK_COMMON_BYTES) -c -o $@ $<
 lblparams.mod:	$(SRCPATH)/lblparams.f90
 	$(FC) -c $(FCFLAG) $< -o $(OBJPATH)/lblparams.o
 phys_consts.mod:	$(SRCPATH)/phys_consts.f90
@@ -143,10 +155,10 @@ $(OBJPATH)/solar_cycle.o:	$(SRCPATH)/solar_cycle.f90
 	$(FC) -c $(FCFLAG) -I. $< -o $@
 
 ifeq ($(NETCDF),yes)
-build : $(OBJPATH)/lblrtm.o $(OBJPATH)/oprop.o $(OBJPATH)/contnm.o $(OBJPATH)/xmerge.o $(OBJPATH)/testmm.o $(OBJPATH)/lblatm.o $(OBJPATH)/lbllow.o $(OBJPATH)/postsub.o  $(OBJPATH)/pltlbl.o $(OBJPATH)/lbldum.o $(OBJPATH)/solar.o $(OBJPATH)/nonlte.o $(OBJPATH)/fftscn$(FFTEXT).o  $(OBJPATH)/$(UTIL_OBJ) $(OBJPATH)/phys_consts.o $(OBJPATH)/planet_earth.o $(OBJPATH)/lblparams.o $(OBJPATH)/struct_types.o $(OBJPATH)/solar_cycle.o  $(OBJPATH)/read_module.o $(OBJPATH)/mt_ckd_h2o_module.o
+build : $(OBJPATH)/lblrtm.o $(OBJPATH)/oprop.o $(OBJPATH)/contnm.o $(OBJPATH)/xmerge.o $(OBJPATH)/testmm.o $(OBJPATH)/lblatm.o $(OBJPATH)/lbllow.o $(OBJPATH)/postsub.o  $(OBJPATH)/pltlbl.o $(OBJPATH)/lbldum.o $(OBJPATH)/solar.o $(OBJPATH)/nonlte.o $(OBJPATH)/fftscn$(FFTEXT).o  $(OBJPATH)/$(UTIL_OBJ) $(OBJPATH)/phys_consts.o $(OBJPATH)/planet_earth.o $(OBJPATH)/lblparams.o $(OBJPATH)/struct_types.o $(OBJPATH)/solar_cycle.o  $(OBJPATH)/read_module.o $(OBJPATH)/mt_ckd_h2o_module.o $(BLANK_COMMON_OBJ)
 	$(FC) $(FCFLAG) -o ../$(OUTPUT) $^  $(LDFLAG)
 else
-build : $(OBJPATH)/lblrtm.o $(OBJPATH)/oprop.o $(OBJPATH)/contnm.o $(OBJPATH)/xmerge.o $(OBJPATH)/testmm.o $(OBJPATH)/lblatm.o $(OBJPATH)/lbllow.o $(OBJPATH)/postsub.o  $(OBJPATH)/pltlbl.o $(OBJPATH)/lbldum.o $(OBJPATH)/solar.o $(OBJPATH)/nonlte.o $(OBJPATH)/fftscn$(FFTEXT).o  $(OBJPATH)/$(UTIL_OBJ) $(OBJPATH)/phys_consts.o $(OBJPATH)/planet_earth.o $(OBJPATH)/lblparams.o $(OBJPATH)/struct_types.o $(OBJPATH)/solar_cycle.o
+build : $(OBJPATH)/lblrtm.o $(OBJPATH)/oprop.o $(OBJPATH)/contnm.o $(OBJPATH)/xmerge.o $(OBJPATH)/testmm.o $(OBJPATH)/lblatm.o $(OBJPATH)/lbllow.o $(OBJPATH)/postsub.o  $(OBJPATH)/pltlbl.o $(OBJPATH)/lbldum.o $(OBJPATH)/solar.o $(OBJPATH)/nonlte.o $(OBJPATH)/fftscn$(FFTEXT).o  $(OBJPATH)/$(UTIL_OBJ) $(OBJPATH)/phys_consts.o $(OBJPATH)/planet_earth.o $(OBJPATH)/lblparams.o $(OBJPATH)/struct_types.o $(OBJPATH)/solar_cycle.o $(BLANK_COMMON_OBJ)
 	$(FC) $(FCFLAG) -o ../$(OUTPUT) $^
 endif
 
